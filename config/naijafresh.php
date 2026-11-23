@@ -10,6 +10,22 @@ return [
     // months at local midnight even though timestamps are stored in UTC.
     'timezone' => env('NAIJAFRESH_TIMEZONE', 'Africa/Lagos'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sign-in and sign-up limits
+    |--------------------------------------------------------------------------
+    | login_per_account: failed sign-ins allowed per minute for one email. This is
+    | the real protection against password guessing; it does not depend on the
+    | visitor's address. The two per-address caps are loose, against floods only:
+    | the address the app sees can be faked with a header, and visitors who come
+    | through the frontend's proxy can share one.
+    */
+    'auth' => [
+        'login_per_account' => (int) env('NAIJAFRESH_LOGIN_PER_ACCOUNT', 5),
+        'login_per_address' => (int) env('NAIJAFRESH_LOGIN_PER_ADDRESS', 60),
+        'register_per_address' => (int) env('NAIJAFRESH_REGISTER_PER_ADDRESS', 30),
+    ],
+
     'store' => [
         'name' => 'NaijaFresh',
         'tagline' => 'Your Nigerian kitchen, prepared for you.',

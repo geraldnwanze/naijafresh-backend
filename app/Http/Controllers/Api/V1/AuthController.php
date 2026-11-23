@@ -10,6 +10,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\Audit\ActivityLogger;
+use App\Services\Auth\LoginAttempts;
 use App\Support\Analytics;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -38,13 +39,16 @@ class AuthController extends Controller
         ], 201);
     }
 
-    public function login(LoginRequest $request, ActivityLogger $activity)
+    public function login(LoginRequest $request, ActivityLogger $activity, LoginAttempts $attempts)
     {
         $data = $request->validated();
+
+        $attempts->ensureNotLockedOut($data['email']);
 
         $user = User::where('email', $data['email'])->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
+            $attempts->recordFailure($data['email']);
             $activity->log(ActivityEvent::LoginFailed, "Failed sign-in for {$data['email']}", properties: ['email' => $data['email']], user: $user);
 
             throw ValidationException::withMessages([
@@ -52,6 +56,7 @@ class AuthController extends Controller
             ]);
         }
 
+        $attempts->clear($data['email']);
         $activity->log(ActivityEvent::LoginSucceeded, 'Signed in', user: $user, properties: ['role' => $user->role->value]);
 
         return response()->json([

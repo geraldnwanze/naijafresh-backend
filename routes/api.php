@@ -48,9 +48,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     |----------------------------------------------------------------------
     */
     Route::post('auth/register', [AuthController::class, 'register'])
-        ->middleware('throttle:10,1')->name('auth.register');
+        ->middleware('throttle:register')->name('auth.register');
     Route::post('auth/login', [AuthController::class, 'login'])
-        ->middleware('throttle:10,1')->name('auth.login');
+        ->middleware('throttle:login')->name('auth.login');
 
     /*
     |----------------------------------------------------------------------
