@@ -23,6 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // Behind a load balancer (Render): trust it for the real client IP and https.
         $middleware->trustProxies(at: '*');
 
+        // An API-only app has no login page to send guests to. Without this, a guest request
+        // that does not ask for JSON (a browser, curl) tried to redirect to a route named
+        // "login", which does not exist, and failed with a 500 instead of answering 401.
+        $middleware->redirectGuestsTo(fn () => null);
+
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'super_admin' => EnsureUserIsSuperAdmin::class,
