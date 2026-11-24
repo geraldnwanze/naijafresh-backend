@@ -34,12 +34,20 @@ WORKDIR /var/www
 # post-install hooks call `artisan`, which isn't copied in yet.
 COPY composer.json composer.lock ./
 
-RUN composer install \
-    --no-dev \
-    --no-interaction \
-    --no-scripts \
-    --no-autoloader \
-    --prefer-dist
+# Retried: composer downloads packages through GitHub's API, which now and then answers
+# with a 500 or a rate limit for a moment, and that alone must not fail a deploy.
+RUN for attempt in 1 2 3 4; do \
+        composer install \
+            --no-dev \
+            --no-interaction \
+            --no-scripts \
+            --no-autoloader \
+            --prefer-dist \
+        && exit 0; \
+        echo "composer install failed (attempt $attempt of 4); retrying in $((attempt * 10))s" >&2; \
+        sleep $((attempt * 10)); \
+    done; \
+    exit 1
 
 # Application
 COPY . .
