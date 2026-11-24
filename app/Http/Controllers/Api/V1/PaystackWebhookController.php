@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Services\Payments\PaymentService;
 use App\Services\Payments\PaystackPaymentGateway;
+use Dedoc\Scramble\Attributes\ExcludeAllRoutesFromDocs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
+/** Called by Paystack, not by API clients, so it stays out of the public docs. */
+#[ExcludeAllRoutesFromDocs]
 class PaystackWebhookController extends Controller
 {
     /**
