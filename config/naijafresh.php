@@ -12,6 +12,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | API documentation
+    |--------------------------------------------------------------------------
+    | The interactive docs (Scramble) live at /docs/api and the OpenAPI file at
+    | /docs/api.json. They are always open when APP_ENV is "local". Anywhere else
+    | they are closed unless this is switched on, so a production site does not
+    | publish its API shape by accident. Turn it on for a development or staging
+    | server; it exposes endpoint names and fields, never data.
+    */
+    'docs' => [
+        'public' => (bool) env('NAIJAFRESH_DOCS_PUBLIC', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Sign-in and sign-up limits
     |--------------------------------------------------------------------------
     | login_per_account: failed sign-ins allowed per minute for one email. This is

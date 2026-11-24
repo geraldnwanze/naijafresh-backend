@@ -3,9 +3,12 @@
 namespace App\Providers;
 
 use App\Models\Order;
+use App\Models\User;
 use App\Policies\OrderPolicy;
 use App\Services\Audit\AuditLogger;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Support\ApiDocs\DescribeOperation;
+use Dedoc\Scramble\Scramble;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -27,6 +30,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Shared by every queued email (see Notifications\Concerns\QueuesEmail).
         RateLimiter::for('outgoing-mail', fn (): Limit => Limit::perSecond(max(1, (int) config('naijafresh.mail.limit')), max(1, (int) config('naijafresh.mail.per_seconds'))));
+
+        // Scramble's docs: open in local; elsewhere only when NAIJAFRESH_DOCS_PUBLIC is on.
+        // The callback accepts a guest (null user), because the docs page has no sign-in.
+        Gate::define('viewApiDocs', fn (?User $user = null): bool => (bool) config('naijafresh.docs.public'));
+
+        Scramble::configure()->withOperationTransformers(new DescribeOperation);
 
         $this->configureAuthRateLimits();
     }
