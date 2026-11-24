@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Admin\System\ActivityLogController;
 use App\Http\Controllers\Api\V1\Admin\System\ApplicationLogController;
 use App\Http\Controllers\Api\V1\Admin\System\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\System\OverviewController;
+use App\Http\Controllers\Api\V1\Admin\System\RequestInfoController;
 use App\Http\Controllers\Api\V1\Admin\System\UserController as SystemUserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CartController;
@@ -118,6 +119,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         */
         Route::middleware('super_admin')->prefix('system')->name('system.')->group(function (): void {
             Route::get('overview', OverviewController::class)->name('overview');
+            Route::get('request-info', RequestInfoController::class)->name('request-info');
             Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
             Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
             Route::get('application-logs', [ApplicationLogController::class, 'index'])->name('application-logs.index');
