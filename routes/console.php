@@ -12,3 +12,8 @@ Artisan::command('inspire', function () {
 Schedule::command('model:prune', ['--model' => [ActivityLog::class]])
     ->daily()
     ->description('Delete activity log rows older than the retention window');
+
+Schedule::command('payments:reconcile')
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->description('Confirm card payments Paystack has settled that the site never heard about');
