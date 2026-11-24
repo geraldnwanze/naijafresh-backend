@@ -117,6 +117,14 @@ return [
             'public_key' => env('PAYSTACK_PUBLIC_KEY'),
             'base_url' => env('PAYSTACK_BASE_URL', 'https://api.paystack.co'),
         ],
+
+        // payments:reconcile asks Paystack about card payments still waiting, so a payment the
+        // customer never returned from (and no webhook reported) is confirmed anyway.
+        'reconcile' => [
+            'lookback_hours' => 48,
+            'minimum_age_minutes' => 2,
+            'batch_size' => 50,
+        ],
     ],
 
     /*
