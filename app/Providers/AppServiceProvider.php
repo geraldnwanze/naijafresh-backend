@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Policies\OrderPolicy;
 use App\Services\Audit\AuditLogger;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Support\ApiDocs\DescribeOperation;
+use Dedoc\Scramble\Scramble;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -32,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
         // Scramble's docs: open in local; elsewhere only when NAIJAFRESH_DOCS_PUBLIC is on.
         // The callback accepts a guest (null user), because the docs page has no sign-in.
         Gate::define('viewApiDocs', fn (?User $user = null): bool => (bool) config('naijafresh.docs.public'));
+
+        Scramble::configure()->withOperationTransformers(new DescribeOperation);
 
         $this->configureAuthRateLimits();
     }

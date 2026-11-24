@@ -52,12 +52,44 @@ return [
         /*
          * API version.
          */
-        'version' => env('API_VERSION', '0.0.1'),
+        'version' => env('API_VERSION', '1.0.0'),
 
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).
          */
-        'description' => '',
+        'description' => <<<'MARKDOWN'
+The NaijaFresh API: a Nigerian foodstuff and meal-kit marketplace. Everything is under `/api/v1`.
+
+## Signing in
+
+Create an account with `POST /auth/register` or sign in with `POST /auth/login`. Both return a `token`. Send it on every protected request:
+
+```
+Authorization: Bearer <token>
+Accept: application/json
+```
+
+Always send `Accept: application/json`. Roles are `customer`, `admin` and `super_admin`. Routes under `/admin` need an admin; routes under `/admin/system` need a super admin.
+
+## Money and weights
+
+- Money is always an **integer in kobo** (fields ending in `_kobo`: 150000 is ₦1,500). Responses also carry a formatted string such as `"₦1,500"`. Totals are always recalculated by the server; prices sent by a client are ignored.
+- Products sold by weight are priced **per kilogram**, and their quantities and stock are **integer grams**.
+
+## Errors
+
+| Status | Meaning |
+|---|---|
+| 401 | Missing or invalid token |
+| 403 | Signed in, but not allowed |
+| 422 | Validation failed: `{ "message": "...", "errors": { "field": ["..."] } }` |
+| 429 | Too many attempts, for example failed sign-ins for one account. Honour `Retry-After` |
+| 502 | The payment provider could not be reached or refused the request. The order is kept |
+
+## Payments
+
+Card payments go through Paystack. Placing an order with `payment_method: paystack` returns `checkout.authorization_url`; send the customer there, then confirm with `POST /payments/verify` when they return. If `checkout.error` is set, the order was saved but the payment could not be started; retry with `POST /payments/initialize`. Unfinished card payments are also confirmed automatically every few minutes.
+MARKDOWN,
     ],
 
     'ui' => [
