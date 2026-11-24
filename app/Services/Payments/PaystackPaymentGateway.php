@@ -155,13 +155,19 @@ class PaystackPaymentGateway implements PaymentGateway
             : PaymentGatewayException::couldNotConfirm($message);
     }
 
+    /**
+     * Only an explicit "failed" counts as a failure. "abandoned" (the customer has not
+     * paid yet), "ongoing" (mid-payment, e.g. waiting on a bank OTP), "queued" and any
+     * status we do not know all mean "still waiting"; the payment can still succeed and
+     * must not be reported to the customer as failed.
+     */
     private function mapStatus(string $status): PaymentStatus
     {
         return match ($status) {
             'success' => PaymentStatus::Paid,
-            'processing', 'pending' => PaymentStatus::Processing,
             'reversed' => PaymentStatus::Refunded,
-            default => PaymentStatus::Failed,
+            'failed' => PaymentStatus::Failed,
+            default => PaymentStatus::Processing,
         };
     }
 

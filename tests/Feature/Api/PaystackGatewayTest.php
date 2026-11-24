@@ -86,10 +86,15 @@ it('maps Paystack transaction states to payment statuses', function (string $pay
     expect($result['status'])->toBe($expected);
 })->with([
     ['success', PaymentStatus::Paid],
-    ['abandoned', PaymentStatus::Failed],
     ['failed', PaymentStatus::Failed],
-    ['pending', PaymentStatus::Processing],
     ['reversed', PaymentStatus::Refunded],
+    // Everything else means "not finished yet", never "failed".
+    ['abandoned', PaymentStatus::Processing],
+    ['ongoing', PaymentStatus::Processing],
+    ['queued', PaymentStatus::Processing],
+    ['pending', PaymentStatus::Processing],
+    ['processing', PaymentStatus::Processing],
+    ['a_status_paystack_adds_later', PaymentStatus::Processing],
 ]);
 
 it('accepts only webhooks signed with the secret key', function (): void {
