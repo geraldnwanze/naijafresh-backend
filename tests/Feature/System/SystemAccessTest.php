@@ -13,6 +13,7 @@ $endpoints = [
     'activity logs' => '/api/v1/admin/system/activity-logs',
     'application logs' => '/api/v1/admin/system/application-logs',
     'users' => '/api/v1/admin/system/users',
+    'request info' => '/api/v1/admin/system/request-info',
 ];
 
 it('keeps the system area closed to guests, customers and ordinary admins', function (string $url): void {
