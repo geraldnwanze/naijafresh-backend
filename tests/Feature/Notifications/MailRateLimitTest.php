@@ -20,9 +20,13 @@ function queueThreeProbeEmails(): void
     }
 }
 
+/**
+ * The worker stops itself above 128 MB, and it runs inside the test process, which by the time these
+ * tests run can already be larger than that. The limit is raised so the test is not about memory.
+ */
 function runWorkerOnce(): void
 {
-    test()->artisan('queue:work', ['--stop-when-empty' => true])->assertSuccessful();
+    test()->artisan('queue:work', ['--stop-when-empty' => true, '--memory' => 1024])->assertSuccessful();
 }
 
 describe('with the mail limit on a real queue', function (): void {

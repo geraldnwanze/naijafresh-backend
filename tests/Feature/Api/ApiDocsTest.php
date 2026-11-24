@@ -1,5 +1,8 @@
 <?php
 
+// Building the OpenAPI document needs more than PHP's default 128 MB.
+ini_set('memory_limit', '512M');
+
 describe('who can open the docs', function (): void {
     it('returns 403 for the page and the OpenAPI file when docs are not switched on', function (string $url): void {
         $this->get($url)->assertForbidden();
@@ -12,10 +15,24 @@ describe('who can open the docs', function (): void {
     })->with(['the page' => '/docs/api', 'the OpenAPI file' => '/docs/api.json']);
 });
 
+/**
+ * The published OpenAPI document, built once for the whole file: generating it is memory
+ * heavy, and the queue worker tests that run later in the suite stop at 128 MB.
+ *
+ * @return array<string, mixed>
+ */
+function publishedDocument(): array
+{
+    static $document = null;
+
+    config()->set('naijafresh.docs.public', true);
+
+    return $document ??= test()->getJson('/docs/api.json')->assertOk()->json();
+}
+
 describe('the published document', function (): void {
     beforeEach(function (): void {
-        config()->set('naijafresh.docs.public', true);
-        $this->document = $this->getJson('/docs/api.json')->assertOk()->json();
+        $this->document = publishedDocument();
         $this->operations = collect($this->document['paths'])
             ->flatMap(fn (array $path, string $uri): array => collect($path)
                 ->only(['get', 'post', 'put', 'patch', 'delete'])

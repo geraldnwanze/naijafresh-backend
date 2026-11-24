@@ -224,7 +224,7 @@ describe('every email is queued', function (): void {
             ->and(DB::table('jobs')->count())->toBe(5)
             ->and(sentEmailRecipients())->toBe([]);
 
-        $this->artisan('queue:work', ['--stop-when-empty' => true, '--tries' => 1])->assertSuccessful();
+        $this->artisan('queue:work', ['--stop-when-empty' => true, '--tries' => 1, '--memory' => 1024])->assertSuccessful();
 
         expect(DB::table('jobs')->count())->toBe(0)
             ->and(sentEmailRecipients())->toHaveCount(5)
@@ -240,7 +240,7 @@ describe('every email is queued', function (): void {
         });
 
         placeAlertOrder($this->customer, [['product_id' => $product->id, 'quantity' => 1]])->assertCreated();
-        $this->artisan('queue:work', ['--stop-when-empty' => true, '--tries' => 1]);
+        $this->artisan('queue:work', ['--stop-when-empty' => true, '--tries' => 1, '--memory' => 1024]);
 
         expect(array_count_values($sent))->toBe(['database' => 4, 'mail' => 3]) // owner: bell only
             ->and($this->customer->notifications()->count())->toBe(1);
