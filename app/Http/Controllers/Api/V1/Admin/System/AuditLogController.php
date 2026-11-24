@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin\System;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AuditLogResource;
 use App\Models\AuditLog;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -37,7 +38,12 @@ class AuditLogController extends Controller
                 $q->where(fn ($w) => $w
                     ->whereRaw('LOWER(auditable_label) LIKE ?', [$like])
                     ->orWhereRaw('LOWER(actor_name) LIKE ?', [$like])
-                    ->orWhereRaw('LOWER(actor_email) LIKE ?', [$like]));
+                    ->orWhereRaw('LOWER(actor_email) LIKE ?', [$like])
+                    // Changes made TO an account (a role change, say) are labelled with its name,
+                    // so match the account's email through the users table as well.
+                    ->orWhere(fn ($account) => $account
+                        ->where('auditable_type', User::class)
+                        ->whereIn('auditable_id', User::query()->select('id')->whereRaw('LOWER(email) LIKE ?', [$like]))));
             })
             ->when($filters['from'] ?? null, fn ($q, $from) => $q->where('created_at', '>=', CarbonImmutable::parse($from, $timezone)->startOfDay()))
             ->when($filters['to'] ?? null, fn ($q, $to) => $q->where('created_at', '<=', CarbonImmutable::parse($to, $timezone)->endOfDay()))
