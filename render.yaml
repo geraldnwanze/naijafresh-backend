@@ -29,8 +29,8 @@ services:
     region: frankfurt
     plan: starter
     healthCheckPath: /up
-    # Deploy a commit only once its GitHub checks (the test workflow) have passed.
-    autoDeployTrigger: checksPass
+    # Every commit: tests run on the pull request, before it can be merged.
+    autoDeployTrigger: commit
     envVars:
       # --- App ---
       - key: APP_NAME
