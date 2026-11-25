@@ -1,8 +1,8 @@
 name: Tests
 
+# Pull requests only: the branches cannot be pushed to directly, so everything has
+# been tested before it is merged and is not tested a second time afterwards.
 on:
-  push:
-    branches: [dev, staging, production]
   pull_request:
     branches: [dev, staging, production]
 
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   # Code moves dev -> staging -> production. This check refuses any other pull
-  # request into staging or production. It runs on pushes too (and passes), so it
+  # request into staging or production. Pull requests into dev pass it, so it
   # always reports and can be a required check.
   promotion:
     name: Promotion order
