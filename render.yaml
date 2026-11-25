@@ -23,6 +23,8 @@ services:
   - type: web
     name: naijafresh-api
     runtime: docker
+    # The branch Render deploys.
+    branch: dev
     dockerfilePath: ./Dockerfile
     region: frankfurt
     plan: starter
