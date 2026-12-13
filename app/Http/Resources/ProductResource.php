@@ -50,6 +50,10 @@ class ProductResource extends JsonResource
                 'max_grams' => $this->max_weight_grams,
             ]),
 
+            // Weight-sold proteins can be cut into a chosen number of pieces.
+            'offers_cutting' => $this->canBeCut(),
+            'cut_piece_options' => $this->when($this->canBeCut(), fn (): array => $this->cutPieceOptions()),
+
             'storage_type' => $this->storage_type->value,
             'storage_label' => $this->storage_type->label(),
             'is_frozen' => $this->isFrozen(),

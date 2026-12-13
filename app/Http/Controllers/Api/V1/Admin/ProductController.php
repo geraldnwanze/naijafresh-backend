@@ -89,6 +89,11 @@ class ProductController extends Controller
                 $data['min_weight_grams'] = null;
                 $data['weight_step_grams'] = null;
                 $data['max_weight_grams'] = null;
+                $data['offers_cutting'] = false;
+            }
+
+            if (! ($data['offers_cutting'] ?? false)) {
+                $data['cut_piece_options'] = null;
             }
 
             $product->fill($data)->save();

@@ -102,6 +102,19 @@ class ProductFactory extends Factory
         ]);
     }
 
+    /**
+     * A weight-sold protein the customer can ask to have cut into pieces.
+     *
+     * @param  list<int>|null  $pieceOptions
+     */
+    public function cuttable(?array $pieceOptions = null): static
+    {
+        return $this->byWeight()->state(fn (array $attributes) => [
+            'offers_cutting' => true,
+            'cut_piece_options' => $pieceOptions,
+        ]);
+    }
+
     public function frozen(): static
     {
         return $this->state(fn (array $attributes) => ['storage_type' => StorageType::Frozen]);

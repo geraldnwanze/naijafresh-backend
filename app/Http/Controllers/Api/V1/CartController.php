@@ -46,6 +46,7 @@ class CartController extends Controller
                     'image_url' => $product->image_url,
                     'variant_id' => $variant?->id,
                     'variant_name' => $variant?->name,
+                    'cut_pieces' => $line['cut_pieces'],
                     'quantity' => $line['quantity'],
                     'quantity_label' => $product->quantityLabel($line['quantity']),
                     'sold_by' => $product->sold_by->value,

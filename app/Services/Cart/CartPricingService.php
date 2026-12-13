@@ -20,10 +20,10 @@ class CartPricingService
      * Quantities are item counts, except for weight-sold products where the
      * quantity is grams and the unit price is per kilogram (see Product).
      *
-     * @param  iterable<array{product_id: int|string, variant_id?: int|string|null, quantity: int|string}>  $items
+     * @param  iterable<array{product_id: int|string, variant_id?: int|string|null, quantity: int|string, cut_pieces?: int|string|null}>  $items
      * @return array{
      *     currency: string,
-     *     lines: list<array{product: Product, variant: ProductVariant|null, quantity: int, unit_price_kobo: int, line_total_kobo: int, unit_cost_kobo: int|null, line_cost_kobo: int|null}>,
+     *     lines: list<array{product: Product, variant: ProductVariant|null, cut_pieces: int|null, quantity: int, unit_price_kobo: int, line_total_kobo: int, unit_cost_kobo: int|null, line_cost_kobo: int|null}>,
      *     item_count: int,
      *     subtotal_kobo: int,
      *     delivery_fee_kobo: int,
@@ -33,7 +33,7 @@ class CartPricingService
      */
     public function price(iterable $items, bool $enforceStock = true): array
     {
-        /** @var Collection<int, array{product_id: int, variant_id: ?int, quantity: int}> $normalised */
+        /** @var Collection<int, array{product_id: int, variant_id: ?int, quantity: int, cut_pieces: ?int}> $normalised */
         $normalised = collect($items)
             ->map(fn (array $item): array => [
                 'product_id' => (int) $item['product_id'],
@@ -41,6 +41,7 @@ class CartPricingService
                     ? (int) $item['variant_id']
                     : null,
                 'quantity' => max(1, (int) $item['quantity']),
+                'cut_pieces' => isset($item['cut_pieces']) ? (int) $item['cut_pieces'] : null,
             ])
             ->values();
 
@@ -78,6 +79,10 @@ class CartPricingService
                 throw CartException::insufficientStock($product, $product->stock_quantity);
             }
 
+            if ($item['cut_pieces'] !== null && ($cutError = $product->cutError($item['cut_pieces'])) !== null) {
+                throw CartException::invalidQuantity($cutError);
+            }
+
             $variant = null;
 
             if ($item['variant_id'] !== null) {
@@ -100,6 +105,7 @@ class CartPricingService
             $lines[] = [
                 'product' => $product,
                 'variant' => $variant,
+                'cut_pieces' => $item['cut_pieces'],
                 'quantity' => $item['quantity'],
                 'unit_price_kobo' => $unitPrice,
                 'line_total_kobo' => $product->lineTotalKobo($unitPrice, $item['quantity']),

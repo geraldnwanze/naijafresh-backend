@@ -97,6 +97,7 @@ class OrderService
                     'storage_type' => $product->storage_type,
                     'unit' => $product->unit,
                     'variant_name' => $line['variant']?->name,
+                    'cut_pieces' => $line['cut_pieces'],
                     'image_url' => $product->image_url,
                     'unit_price_kobo' => $line['unit_price_kobo'],
                     'quantity' => $line['quantity'],
@@ -138,7 +139,7 @@ class OrderService
      * pushed to a worse stock level (ok → low, low → out…), so admins are
      * alerted once per crossing rather than on every sale of a low product.
      *
-     * @param  list<array{product: Product, variant: mixed, quantity: int, unit_price_kobo: int, line_total_kobo: int, unit_cost_kobo: int|null, line_cost_kobo: int|null}>  $lines
+     * @param  list<array{product: Product, variant: mixed, cut_pieces: int|null, quantity: int, unit_price_kobo: int, line_total_kobo: int, unit_cost_kobo: int|null, line_cost_kobo: int|null}>  $lines
      * @return list<array{product_id: int, name: string, level: string, stock_label: string}>
      */
     private function assertStockAndDecrement(array $lines): array
