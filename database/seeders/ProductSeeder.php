@@ -266,7 +266,7 @@ class ProductSeeder extends Seeder
 
             // --- Protein ---
             [
-                'category' => 'protein', 'name' => 'Fresh Beef (Cut & Washed)', 'unit' => 'kg', 'price_kobo' => 650_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled, 'weight_step_grams' => 500,
+                'category' => 'protein', 'name' => 'Fresh Beef (Cut & Washed)', 'unit' => 'kg', 'price_kobo' => 650_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled, 'weight_step_grams' => 500, 'offers_cutting' => true,
                 'is_featured' => true, 'preparation_type' => PreparationType::Portioned, 'tags' => ['beef', 'meat', 'stew'],
                 'description' => 'Fresh beef cut into medium chunks, washed and packed. Sold by the kilogram.',
             ],

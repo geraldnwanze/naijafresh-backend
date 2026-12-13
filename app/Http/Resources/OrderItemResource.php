@@ -31,6 +31,7 @@ class OrderItemResource extends JsonResource
             'is_frozen' => $this->storage_type === StorageType::Frozen,
             'unit' => $this->unit,
             'variant_name' => $this->variant_name,
+            'cut_pieces' => $this->cut_pieces,
             'image_url' => $this->image_url,
             'unit_price_kobo' => $this->unit_price_kobo,
             'unit_price' => Money::format($this->unit_price_kobo),

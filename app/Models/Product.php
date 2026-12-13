@@ -48,6 +48,8 @@ class Product extends Model
         'min_weight_grams',
         'weight_step_grams',
         'max_weight_grams',
+        'offers_cutting',
+        'cut_piece_options',
         'stock_quantity',
         'is_available',
         'preparation_type',
@@ -79,6 +81,8 @@ class Product extends Model
             'min_weight_grams' => 'integer',
             'weight_step_grams' => 'integer',
             'max_weight_grams' => 'integer',
+            'offers_cutting' => 'boolean',
+            'cut_piece_options' => 'array',
             'stock_quantity' => 'integer',
             'prep_time_minutes' => 'integer',
             'is_available' => 'boolean',
@@ -157,6 +161,40 @@ class Product extends Model
     public function isSoldByWeight(): bool
     {
         return $this->sold_by === SoldBy::Weight;
+    }
+
+    /**
+     * Piece counts a customer can choose when asking for this product to be cut.
+     */
+    public const DEFAULT_CUT_PIECE_OPTIONS = [4, 6, 8, 10, 12, 16];
+
+    public function canBeCut(): bool
+    {
+        return $this->offers_cutting && $this->isSoldByWeight();
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function cutPieceOptions(): array
+    {
+        $options = array_values(array_filter((array) $this->cut_piece_options, 'is_int'));
+
+        return $options === [] ? self::DEFAULT_CUT_PIECE_OPTIONS : $options;
+    }
+
+    /**
+     * Why $pieces is not a valid cut for this product, or null when it is.
+     */
+    public function cutError(int $pieces): ?string
+    {
+        if (! $this->canBeCut()) {
+            return "\"{$this->name}\" cannot be cut.";
+        }
+
+        return in_array($pieces, $this->cutPieceOptions(), true)
+            ? null
+            : 'Choose one of '.implode(', ', $this->cutPieceOptions())." pieces for \"{$this->name}\".";
     }
 
     public function isFrozen(): bool

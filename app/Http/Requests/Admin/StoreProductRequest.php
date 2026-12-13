@@ -42,6 +42,11 @@ class StoreProductRequest extends FormRequest
             'min_weight_grams' => ['nullable', 'integer', 'min:50', 'max:200000'],
             'max_weight_grams' => ['nullable', 'integer', 'min:50', 'max:200000', 'gte:min_weight_grams'],
 
+            // Cutting is only offered on weight-sold products; the customer picks a piece count from the list.
+            'offers_cutting' => ['boolean'],
+            'cut_piece_options' => ['nullable', 'array', 'max:12'],
+            'cut_piece_options.*' => ['integer', 'min:2', 'max:100', 'distinct'],
+
             'stock_quantity' => ['required', 'integer', 'min:0'],
             'is_available' => ['boolean'],
             'is_featured' => ['boolean'],
@@ -94,6 +99,11 @@ class StoreProductRequest extends FormRequest
 
                 if ($this->soldByWeight()) {
                     $validator->errors()->add('sold_by', 'Food packs are sold per pack, not by weight.');
+                }
+            },
+            function (Validator $validator): void {
+                if ($this->boolean('offers_cutting') && ! $this->soldByWeight()) {
+                    $validator->errors()->add('offers_cutting', 'Only products sold by weight can be offered cut.');
                 }
             },
             function (Validator $validator): void {
