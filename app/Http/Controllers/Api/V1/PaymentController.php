@@ -46,21 +46,25 @@ class PaymentController extends Controller
     {
         $data = $request->validated();
 
-        $payment = Payment::where('reference', $data['reference'])->with('order')->firstOrFail();
-        $this->authorize('pay', $payment->order);
+        $payment = Payment::where('reference', $data['reference'])->with(['order', 'installment.plan'])->firstOrFail();
+        $this->authorizePayer($request, $payment);
 
         $verification = $payments->verify($payment, [
             'mock_outcome' => $data['mock_outcome'] ?? null,
         ]);
 
-        $payment->refresh()->load('order');
+        $payment->refresh()->load(['order', 'installment.plan']);
         $paid = $verification['status'] === PaymentStatus::Paid;
 
         return response()->json([
             'status' => $verification['status']->value,
             'paid' => $paid,
             'payment' => new PaymentResource($payment),
-            'order' => new OrderResource($payment->order->load(['items', 'delivery', 'payment', 'deliveryWindow'])),
+            'order' => $payment->order === null
+                ? null
+                : new OrderResource($payment->order->load(['items', 'delivery', 'payment', 'deliveryWindow'])),
+            // Set when the payment was an installment on a savings plan.
+            'plan_reference' => $payment->installment?->plan?->reference,
         ]);
     }
 
@@ -69,9 +73,18 @@ class PaymentController extends Controller
      */
     public function show(Request $request, Payment $payment)
     {
-        $payment->load('order');
-        $this->authorize('pay', $payment->order);
+        $payment->load(['order', 'installment.plan']);
+        $this->authorizePayer($request, $payment);
 
         return new PaymentResource($payment);
+    }
+
+    /**
+     * Only the customer who owes a payment may start, verify or read it, whether
+     * it is for an order or an installment on a savings plan.
+     */
+    private function authorizePayer(Request $request, Payment $payment): void
+    {
+        abort_unless($payment->payer()?->id === $request->user()->id, 403);
     }
 }

@@ -1,0 +1,255 @@
+<?php
+
+namespace App\Services\Contributions;
+
+use App\Enums\ActivityEvent;
+use App\Enums\ContributionPlanStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
+use App\Exceptions\ContributionException;
+use App\Models\ContributionInstallment;
+use App\Models\ContributionPlan;
+use App\Models\Order;
+use App\Models\Payment;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\Audit\ActivityLogger;
+use App\Services\Cart\DeliveryFeeCalculator;
+use App\Services\Notifications\ContributionNotifier;
+use App\Services\Orders\OrderService;
+use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Payments\PaymentService;
+use App\Support\Reference;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Lets a customer pay for a food pack in monthly installments. The first
+ * installment is due on the day they join, then one a month. When the last is
+ * paid the customer chooses a delivery and an ordinary order is placed.
+ */
+class ContributionService
+{
+    public function __construct(
+        private readonly DeliveryFeeCalculator $deliveryFee,
+        private readonly PaymentService $payments,
+        private readonly PaymentGatewayManager $gateways,
+        private readonly OrderService $orders,
+        private readonly ContributionNotifier $notifier,
+        private readonly ActivityLogger $activity,
+    ) {}
+
+    /**
+     * What each month costs for every option a pack offers.
+     *
+     * @return list<array{months: int, monthly_kobo: int, first_kobo: int, total_kobo: int}>
+     */
+    public function options(Product $product): array
+    {
+        $total = $product->price_kobo + $this->deliveryFee->forSubtotal($product->price_kobo);
+
+        return array_map(function (int $months) use ($total): array {
+            $amounts = $this->split($total, $months);
+
+            return [
+                'months' => $months,
+                'monthly_kobo' => end($amounts),
+                'first_kobo' => $amounts[0],
+                'total_kobo' => $total,
+            ];
+        }, $product->installmentMonths());
+    }
+
+    public function join(User $user, Product $product, int $months): ContributionPlan
+    {
+        if (! $product->is_available) {
+            throw ContributionException::because("\"{$product->name}\" is currently unavailable.");
+        }
+
+        if (! in_array($months, $product->installmentMonths(), true)) {
+            throw ContributionException::because("\"{$product->name}\" cannot be paid over {$months} months.");
+        }
+
+        $fee = $this->deliveryFee->forSubtotal($product->price_kobo);
+        $total = $product->price_kobo + $fee;
+
+        return DB::transaction(function () use ($user, $product, $months, $fee, $total): ContributionPlan {
+            $plan = new ContributionPlan([
+                'reference' => Reference::contributionPlan(),
+                'product_id' => $product->id,
+                'product_name' => $product->name,
+                'product_image_url' => $product->image_url,
+                'months' => $months,
+                'pack_price_kobo' => $product->price_kobo,
+                'delivery_fee_kobo' => $fee,
+                'total_kobo' => $total,
+                'status' => ContributionPlanStatus::Active,
+            ]);
+            $plan->user()->associate($user);
+            $plan->save();
+
+            $start = Carbon::today();
+
+            foreach ($this->split($total, $months) as $index => $amount) {
+                $plan->installments()->create([
+                    'number' => $index + 1,
+                    'amount_kobo' => $amount,
+                    'due_on' => $start->copy()->addMonthsNoOverflow($index),
+                ]);
+            }
+
+            $this->activity->log(ActivityEvent::ContributionJoined, "Savings plan {$plan->reference} started for {$product->name}", $plan, [
+                'months' => $months,
+                'total_kobo' => $total,
+            ], $user);
+
+            return $plan->load('installments');
+        });
+    }
+
+    /**
+     * Begins an online card payment for an installment. Installments are paid
+     * in order, so only the earliest unpaid one can be started.
+     *
+     * @return array{payment: Payment, init: array<string, mixed>|null}
+     */
+    public function startPayment(ContributionInstallment $installment): array
+    {
+        $plan = $installment->plan->load('installments');
+
+        $this->assertPayable($installment);
+
+        $payment = $installment->payments()->create([
+            'provider' => $this->gateways->defaultDriver(),
+            'method' => PaymentMethod::Paystack,
+            'status' => PaymentStatus::Pending,
+            'currency' => config('naijafresh.currency'),
+            'amount_kobo' => $installment->amount_kobo,
+            'reference' => Reference::payment(),
+            'meta' => ['contribution_plan' => $plan->reference],
+        ]);
+
+        return ['payment' => $payment, 'init' => $this->payments->initialize($payment)];
+    }
+
+    /**
+     * Staff record an offline payment (a bank transfer, cash at the office).
+     */
+    public function recordManualPayment(ContributionInstallment $installment, ?User $by = null): void
+    {
+        $this->assertPayable($installment->load('plan.installments'));
+
+        DB::transaction(function () use ($installment): void {
+            $payment = $installment->payments()->create([
+                'provider' => 'manual',
+                'method' => PaymentMethod::BankTransfer,
+                'status' => PaymentStatus::Paid,
+                'currency' => config('naijafresh.currency'),
+                'amount_kobo' => $installment->amount_kobo,
+                'reference' => Reference::payment(),
+                'paid_at' => now(),
+                'meta' => ['recorded_manually' => true],
+            ]);
+
+            $this->onInstallmentPaid($payment);
+        });
+    }
+
+    /**
+     * A card payment for an installment has settled. Safe to call twice (the
+     * customer's return and the gateway webhook both report it).
+     */
+    public function onInstallmentPaid(Payment $payment): void
+    {
+        DB::transaction(function () use ($payment): void {
+            /** @var ContributionInstallment $installment */
+            $installment = ContributionInstallment::query()
+                ->whereKey($payment->contribution_installment_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($installment->isPaid()) {
+                return;
+            }
+
+            $installment->forceFill(['paid_at' => $payment->paid_at ?? now()])->save();
+
+            $plan = $installment->plan()->first()->load('installments');
+
+            $this->activity->log(ActivityEvent::InstallmentPaid, "Installment {$installment->number} of plan {$plan->reference} paid", $plan, [
+                'amount_kobo' => $installment->amount_kobo,
+                'payment_reference' => $payment->reference,
+            ], $plan->user);
+
+            if ($plan->isFullyPaid()) {
+                $plan->forceFill([
+                    'status' => ContributionPlanStatus::PaidUp,
+                    'completed_at' => now(),
+                ])->save();
+
+                $this->notifier->paidUp($plan);
+
+                return;
+            }
+
+            $this->notifier->installmentPaid($installment);
+        });
+    }
+
+    /**
+     * Places the order for a fully paid plan, using the delivery the customer chose.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function placeOrder(ContributionPlan $plan, array $data): Order
+    {
+        return DB::transaction(function () use ($plan, $data): Order {
+            $locked = ContributionPlan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== ContributionPlanStatus::PaidUp) {
+                throw ContributionException::because(
+                    $locked->status === ContributionPlanStatus::Ordered
+                        ? 'This plan has already been ordered.'
+                        : 'Finish paying every installment before choosing a delivery.',
+                );
+            }
+
+            $order = $this->orders->placeForContribution($locked->load('user', 'product'), $data);
+
+            $locked->forceFill([
+                'status' => ContributionPlanStatus::Ordered,
+                'order_id' => $order->id,
+            ])->save();
+
+            return $order;
+        });
+    }
+
+    private function assertPayable(ContributionInstallment $installment): void
+    {
+        if ($installment->isPaid()) {
+            throw ContributionException::because('This installment is already paid.');
+        }
+
+        $next = $installment->plan->nextUnpaidInstallment();
+
+        if ($next === null || $next->id !== $installment->id) {
+            throw ContributionException::because('Pay the earlier installments first.');
+        }
+    }
+
+    /**
+     * Splits $totalKobo into $months parts that add up exactly; any odd kobo
+     * goes on the first installment so the rest are equal.
+     *
+     * @return list<int>
+     */
+    private function split(int $totalKobo, int $months): array
+    {
+        $base = intdiv($totalKobo, $months);
+        $parts = array_fill(0, $months, $base);
+        $parts[0] += $totalKobo - ($base * $months);
+
+        return $parts;
+    }
+}

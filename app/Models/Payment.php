@@ -18,6 +18,7 @@ class Payment extends Model
     /** @var list<string> */
     protected $fillable = [
         'order_id',
+        'contribution_installment_id',
         'provider',
         'method',
         'status',
@@ -55,6 +56,30 @@ class Payment extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /**
+     * @return BelongsTo<ContributionInstallment, $this>
+     */
+    public function installment(): BelongsTo
+    {
+        return $this->belongsTo(ContributionInstallment::class, 'contribution_installment_id');
+    }
+
+    /**
+     * The customer who owes this payment, whether it is for an order or an installment.
+     */
+    public function payer(): ?User
+    {
+        return $this->order?->user ?? $this->installment?->plan?->user;
+    }
+
+    /**
+     * Where the payment gateway sends its receipt.
+     */
+    public function payerEmail(): string
+    {
+        return $this->order?->contact_email ?? (string) $this->installment?->plan?->user?->email;
     }
 
     /**

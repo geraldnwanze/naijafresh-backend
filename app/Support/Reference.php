@@ -11,6 +11,11 @@ final class Reference
         return 'NF-'.mb_strtoupper(Str::random(8));
     }
 
+    public static function contributionPlan(): string
+    {
+        return 'NFS-'.mb_strtoupper(Str::random(8));
+    }
+
     public static function payment(): string
     {
         return 'NFPAY-'.mb_strtoupper(Str::random(10));

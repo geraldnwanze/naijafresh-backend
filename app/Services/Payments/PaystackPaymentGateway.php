@@ -28,14 +28,15 @@ class PaystackPaymentGateway implements PaymentGateway
 
         $result = $this->send(fn () => $this->client()
             ->post('/transaction/initialize', [
-                'email' => $payment->order->contact_email,
+                'email' => $payment->payerEmail(),
                 'amount' => $payment->amount_kobo,
                 'currency' => $payment->currency,
                 'reference' => $payment->reference,
                 'callback_url' => $frontend.'/checkout/verify?reference='.$payment->reference,
                 'metadata' => [
-                    'order_reference' => $payment->order->reference,
+                    'order_reference' => $payment->order?->reference,
                     'order_id' => $payment->order_id,
+                    'contribution_installment_id' => $payment->contribution_installment_id,
                 ],
             ]), 'initialize', $payment);
 

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Product;
+use App\Services\Contributions\ContributionService;
 use App\Support\Money;
 use App\Support\Weight;
 use Illuminate\Http\Request;
@@ -53,6 +54,15 @@ class ProductResource extends JsonResource
             // Weight-sold proteins can be cut into a chosen number of pieces.
             'offers_cutting' => $this->canBeCut(),
             'cut_piece_options' => $this->when($this->canBeCut(), fn (): array => $this->cutPieceOptions()),
+
+            // Food packs can be paid off month by month; each option shows what a month costs.
+            'installment_options' => $this->when($this->offersInstallments(), fn (): array => array_map(
+                fn (array $o): array => $o + [
+                    'monthly' => Money::format($o['monthly_kobo']),
+                    'total' => Money::format($o['total_kobo']),
+                ],
+                app(ContributionService::class)->options($this->resource),
+            )),
 
             'storage_type' => $this->storage_type->value,
             'storage_label' => $this->storage_type->label(),

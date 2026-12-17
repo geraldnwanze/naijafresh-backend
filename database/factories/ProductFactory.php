@@ -73,6 +73,16 @@ class ProductFactory extends Factory
         ]);
     }
 
+    /**
+     * A food pack that can be paid off over the given numbers of months.
+     *
+     * @param  list<int>  $months
+     */
+    public function payableInInstallments(array $months = [3, 6]): static
+    {
+        return $this->foodPack()->state(fn (array $attributes) => ['installment_months' => $months]);
+    }
+
     public function unavailable(): static
     {
         return $this->state(fn (array $attributes) => [

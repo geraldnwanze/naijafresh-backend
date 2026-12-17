@@ -47,6 +47,10 @@ class StoreProductRequest extends FormRequest
             'cut_piece_options' => ['nullable', 'array', 'max:12'],
             'cut_piece_options.*' => ['integer', 'min:2', 'max:100', 'distinct'],
 
+            // Food packs only: the month counts a customer can pay the pack off over.
+            'installment_months' => ['nullable', 'array', 'max:6'],
+            'installment_months.*' => ['integer', 'min:2', 'max:24', 'distinct'],
+
             'stock_quantity' => ['required', 'integer', 'min:0'],
             'is_available' => ['boolean'],
             'is_featured' => ['boolean'],
@@ -99,6 +103,11 @@ class StoreProductRequest extends FormRequest
 
                 if ($this->soldByWeight()) {
                     $validator->errors()->add('sold_by', 'Food packs are sold per pack, not by weight.');
+                }
+            },
+            function (Validator $validator): void {
+                if ($this->input('installment_months') !== null && $this->input('installment_months') !== [] && $this->input('type') !== ProductType::FoodPack->value) {
+                    $validator->errors()->add('installment_months', 'Only food packs can be paid in installments.');
                 }
             },
             function (Validator $validator): void {

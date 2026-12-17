@@ -50,6 +50,7 @@ class Product extends Model
         'max_weight_grams',
         'offers_cutting',
         'cut_piece_options',
+        'installment_months',
         'stock_quantity',
         'is_available',
         'preparation_type',
@@ -83,6 +84,7 @@ class Product extends Model
             'max_weight_grams' => 'integer',
             'offers_cutting' => 'boolean',
             'cut_piece_options' => 'array',
+            'installment_months' => 'array',
             'stock_quantity' => 'integer',
             'prep_time_minutes' => 'integer',
             'is_available' => 'boolean',
@@ -167,6 +169,28 @@ class Product extends Model
      * Piece counts a customer can choose when asking for this product to be cut.
      */
     public const DEFAULT_CUT_PIECE_OPTIONS = [4, 6, 8, 10, 12, 16];
+
+    /**
+     * Month counts a customer can pay this food pack off over, smallest first.
+     *
+     * @return list<int>
+     */
+    public function installmentMonths(): array
+    {
+        if (! $this->isFoodPack()) {
+            return [];
+        }
+
+        $months = array_values(array_unique(array_filter((array) $this->installment_months, 'is_int')));
+        sort($months);
+
+        return $months;
+    }
+
+    public function offersInstallments(): bool
+    {
+        return $this->installmentMonths() !== [];
+    }
 
     public function canBeCut(): bool
     {
