@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Enums\ProductType;
 use App\Enums\SoldBy;
 use App\Enums\StorageType;
 use App\Http\Controllers\Controller;
@@ -90,6 +91,10 @@ class ProductController extends Controller
                 $data['weight_step_grams'] = null;
                 $data['max_weight_grams'] = null;
                 $data['offers_cutting'] = false;
+            }
+
+            if (($data['type'] ?? $product->type?->value) !== ProductType::FoodPack->value || empty($data['installment_months'] ?? null)) {
+                $data['installment_months'] = null;
             }
 
             if (! ($data['offers_cutting'] ?? false)) {

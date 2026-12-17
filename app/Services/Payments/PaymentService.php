@@ -9,11 +9,13 @@ use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\Audit\ActivityLogger;
+use App\Services\Contributions\ContributionService;
 use App\Services\Notifications\OrderNotifier;
 use App\Services\Orders\OrderStatusService;
 use App\Support\Analytics;
 use App\Support\Reference;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Facades\DB;
 
 class PaymentService
@@ -24,6 +26,7 @@ class PaymentService
         private readonly Analytics $analytics,
         private readonly OrderNotifier $notifier,
         private readonly ActivityLogger $activity,
+        private readonly Container $container,
     ) {}
 
     /**
@@ -116,7 +119,7 @@ class PaymentService
 
             if ($isPaid) {
                 $this->onPaid($payment, notify: $changed);
-            } elseif ($changed && $verification['status'] === PaymentStatus::Failed) {
+            } elseif ($changed && $verification['status'] === PaymentStatus::Failed && $payment->order !== null) {
                 $this->notifier->paymentFailed($payment);
                 $this->activity->log(ActivityEvent::PaymentFailed, "Payment failed for order {$payment->order->reference}", $payment->order, [
                     'payment_reference' => $payment->reference,
@@ -143,6 +146,14 @@ class PaymentService
 
     private function onPaid(Payment $payment, bool $notify): void
     {
+        // An installment on a savings plan: it settles the installment, not an order.
+        // Resolved lazily because ContributionService itself uses this service.
+        if ($payment->contribution_installment_id !== null) {
+            $this->container->make(ContributionService::class)->onInstallmentPaid($payment);
+
+            return;
+        }
+
         $order = $payment->order;
 
         $this->analytics->track('payment_completed', [

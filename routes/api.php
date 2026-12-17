@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\Admin\AccountingController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Api\V1\Admin\ContributionPlanController as AdminContributionPlanController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\ExpenseController;
 use App\Http\Controllers\Api\V1\Admin\InventoryController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Api\V1\Admin\System\UserController as SystemUserControl
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\ContributionPlanController;
 use App\Http\Controllers\Api\V1\DeliveryWindowController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OrderController;
@@ -81,6 +83,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('orders', [OrderController::class, 'store'])->name('orders.store');
         Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
 
+        Route::get('contribution-plans', [ContributionPlanController::class, 'index'])->name('contribution-plans.index');
+        Route::post('contribution-plans', [ContributionPlanController::class, 'store'])->name('contribution-plans.store');
+        Route::get('contribution-plans/{plan}', [ContributionPlanController::class, 'show'])->name('contribution-plans.show');
+        Route::post('contribution-plans/{plan}/installments/{number}/pay', [ContributionPlanController::class, 'pay'])->whereNumber('number')->name('contribution-plans.pay');
+        Route::post('contribution-plans/{plan}/order', [ContributionPlanController::class, 'order'])->name('contribution-plans.order');
+
         Route::post('payments/initialize', [PaymentController::class, 'initialize'])->name('payments.initialize');
         Route::post('payments/verify', [PaymentController::class, 'verify'])->name('payments.verify');
         Route::get('payments/{payment:reference}', [PaymentController::class, 'show'])->name('payments.show');
@@ -97,6 +105,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('orders', [AdminOrderController::class, 'index'])->name('orders.index');
         Route::get('orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
         Route::put('orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.status');
+
+        Route::get('contribution-plans', [AdminContributionPlanController::class, 'index'])->name('contribution-plans.index');
+        Route::get('contribution-plans/{plan}', [AdminContributionPlanController::class, 'show'])->name('contribution-plans.show');
+        Route::post('contribution-plans/{plan}/installments/{number}/record-payment', [AdminContributionPlanController::class, 'recordPayment'])->whereNumber('number')->name('contribution-plans.record-payment');
 
         Route::apiResource('products', AdminProductController::class)
             ->parameters(['products' => 'product:id']);

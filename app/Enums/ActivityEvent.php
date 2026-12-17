@@ -12,6 +12,9 @@ enum ActivityEvent: string
     case OrderStatusChanged = 'order_status_changed';
     case PaymentSucceeded = 'payment_succeeded';
     case PaymentFailed = 'payment_failed';
+    case ContributionJoined = 'contribution_joined';
+    case InstallmentPaid = 'installment_paid';
+    case ContributionOrdered = 'contribution_ordered';
 
     public function label(): string
     {
@@ -24,6 +27,9 @@ enum ActivityEvent: string
             self::OrderStatusChanged => 'Order status changed',
             self::PaymentSucceeded => 'Payment received',
             self::PaymentFailed => 'Payment failed',
+            self::ContributionJoined => 'Savings plan started',
+            self::InstallmentPaid => 'Installment paid',
+            self::ContributionOrdered => 'Savings plan ordered',
         };
     }
 

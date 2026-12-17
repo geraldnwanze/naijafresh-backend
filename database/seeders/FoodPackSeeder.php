@@ -50,6 +50,8 @@ class FoodPackSeeder extends Seeder
                 'compare_at_price_kobo' => $pack['compare_at_price_kobo'] ?? null,
                 'cost_price_kobo' => (int) (round($price * self::COST_SHARE / 1000) * 1000),
                 'included_items' => $pack['items'],
+                // Every sample pack can be paid off over 3, 6 or 12 months.
+                'installment_months' => [3, 6, 12],
                 'tags' => ['food pack', 'combo', 'bundle', 'non-perishable'],
                 'is_featured' => $pack['is_featured'] ?? false,
                 'is_available' => true,

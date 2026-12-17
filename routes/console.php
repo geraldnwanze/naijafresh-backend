@@ -13,6 +13,11 @@ Schedule::command('model:prune', ['--model' => [ActivityLog::class]])
     ->daily()
     ->description('Delete activity log rows older than the retention window');
 
+Schedule::command('contributions:remind')
+    ->dailyAt('08:00')
+    ->timezone(config('naijafresh.timezone'))
+    ->description('Remind customers of savings-plan installments that are due soon or overdue');
+
 Schedule::command('payments:reconcile')
     ->everyFiveMinutes()
     ->withoutOverlapping()

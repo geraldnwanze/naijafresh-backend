@@ -62,6 +62,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<ContributionPlan, $this>
+     */
+    public function contributionPlans(): HasMany
+    {
+        return $this->hasMany(ContributionPlan::class);
+    }
+
+    /**
      * Where this user's emails go. Customer order emails use the address given
      * at checkout (see OrderNotification::mailRecipient); everything else uses
      * the account email.
