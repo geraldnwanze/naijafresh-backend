@@ -39,7 +39,7 @@ class ProductSeeder extends Seeder
         // Frozen foods: sold by weight (price per kg, stock in grams) unless a
         // row overrides it (e.g. fixed 1 kg packs).
         foreach ($this->frozenFoods() as $data) {
-            $this->upsertProduct($categories, array_merge([
+            $row = array_merge([
                 'category' => 'frozen-foods',
                 'unit' => 'kg',
                 'sold_by' => SoldBy::Weight,
@@ -47,7 +47,16 @@ class ProductSeeder extends Seeder
                 'min_weight_grams' => 1000,
                 'storage_type' => StorageType::Frozen,
                 'stock_quantity' => 60_000,
-            ], $data));
+            ], $data);
+
+            // Frozen meat and fish sit in Protein beside the fresh cuts (customers filter by
+            // Fresh or Frozen) and can be cut like them. Fixed packs stay in Frozen Foods.
+            if ($row['sold_by'] === SoldBy::Weight) {
+                $row['category'] = 'protein';
+                $row['offers_cutting'] = true;
+            }
+
+            $this->upsertProduct($categories, $row);
         }
 
         // Food pack combos (non-perishable bundles) live in their own seeder so they can be
@@ -271,22 +280,23 @@ class ProductSeeder extends Seeder
                 'description' => 'Fresh beef cut into medium chunks, washed and packed. Sold by the kilogram.',
             ],
             [
-                'category' => 'protein', 'name' => 'Cow Skin (Kpomo)', 'unit' => 'kg', 'price_kobo' => 500_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled, 'weight_step_grams' => 250,
+                'category' => 'protein', 'name' => 'Cow Skin (Kpomo)', 'unit' => 'kg', 'price_kobo' => 500_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled, 'weight_step_grams' => 250, 'offers_cutting' => true,
                 'preparation_type' => PreparationType::Cleaned, 'tags' => ['kpomo', 'ponmo', 'soup'],
                 'description' => 'Cleaned and cut cow skin (kpomo), ready to add to soups and stews.',
             ],
             [
-                'category' => 'protein', 'name' => 'Whole Chicken (Cut)', 'unit' => '1.2kg', 'price_kobo' => 700_000, 'storage_type' => StorageType::Chilled,
+                'category' => 'protein', 'name' => 'Whole Chicken (Cut)', 'unit' => 'kg', 'price_kobo' => 580_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled,
+                'weight_step_grams' => 500, 'min_weight_grams' => 1000, 'offers_cutting' => true,
                 'preparation_type' => PreparationType::Portioned, 'tags' => ['chicken', 'protein', 'rice'],
-                'description' => 'A whole chicken, cut into pieces and cleaned. About 1.2 kilograms.',
+                'description' => 'A whole chicken, cleaned and cut into pieces. Sold by the kilogram.',
             ],
             [
-                'category' => 'protein', 'name' => 'Dried Stockfish (Panla)', 'unit' => 'kg', 'price_kobo' => 2_000_000, 'sold_by' => SoldBy::Weight, 'weight_step_grams' => 100, 'min_weight_grams' => 200,
+                'category' => 'protein', 'name' => 'Dried Stockfish (Panla)', 'unit' => 'kg', 'price_kobo' => 2_000_000, 'sold_by' => SoldBy::Weight, 'weight_step_grams' => 100, 'min_weight_grams' => 200, 'offers_cutting' => true,
                 'tags' => ['stockfish', 'panla', 'soup'],
                 'description' => 'Boneless dried stockfish pieces, softened and cleaned for soups.',
             ],
             [
-                'category' => 'protein', 'name' => 'Catfish (Cleaned & Cut)', 'unit' => 'kg', 'price_kobo' => 480_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled, 'weight_step_grams' => 500,
+                'category' => 'protein', 'name' => 'Catfish (Cleaned & Cut)', 'unit' => 'kg', 'price_kobo' => 480_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled, 'weight_step_grams' => 500, 'offers_cutting' => true,
                 'preparation_type' => PreparationType::Cleaned, 'tags' => ['catfish', 'pepper soup', 'fish'],
                 'description' => 'Fresh catfish, gutted, cleaned and cut into steaks for pepper soup and stew.',
             ],
