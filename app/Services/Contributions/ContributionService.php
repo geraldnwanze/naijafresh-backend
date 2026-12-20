@@ -19,6 +19,7 @@ use App\Services\Notifications\ContributionNotifier;
 use App\Services\Orders\OrderService;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\Payments\PaymentService;
+use App\Support\Money;
 use App\Support\Reference;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,12 @@ use Illuminate\Support\Facades\DB;
  * Lets a customer pay for a food pack in monthly installments. The first
  * installment is due on the day they join, then one a month. When the last is
  * paid the customer chooses a delivery and an ordinary order is placed.
+ *
+ * Stock is not held for a plan. Instead staff are warned when the pack is
+ * short while a plan is still running, and again when a plan is paid up with
+ * the pack unavailable. A plan can be cancelled until it is ordered; staff
+ * then refund what was paid (outside the app, since money is moved by hand)
+ * and record it here.
  */
 class ContributionService
 {
@@ -62,8 +69,8 @@ class ContributionService
 
     public function join(User $user, Product $product, int $months): ContributionPlan
     {
-        if (! $product->is_available) {
-            throw ContributionException::because("\"{$product->name}\" is currently unavailable.");
+        if (! $product->isPurchasable()) {
+            throw ContributionException::because("\"{$product->name}\" is currently unavailable or out of stock.");
         }
 
         if (! in_array($months, $product->installmentMonths(), true)) {
@@ -174,12 +181,20 @@ class ContributionService
 
             $installment->forceFill(['paid_at' => $payment->paid_at ?? now()])->save();
 
-            $plan = $installment->plan()->first()->load('installments');
+            $plan = $installment->plan()->first()->load('installments', 'product', 'user');
 
             $this->activity->log(ActivityEvent::InstallmentPaid, "Installment {$installment->number} of plan {$plan->reference} paid", $plan, [
                 'amount_kobo' => $installment->amount_kobo,
                 'payment_reference' => $payment->reference,
             ], $plan->user);
+
+            // A card payment can settle after the plan was cancelled. The money is
+            // in, so it is owed back; the plan stays cancelled.
+            if ($plan->isCancelled()) {
+                $this->notifier->refundDue($plan, "installment {$installment->number} was paid after the plan was cancelled.");
+
+                return;
+            }
 
             if ($plan->isFullyPaid()) {
                 $plan->forceFill([
@@ -187,7 +202,14 @@ class ContributionService
                     'completed_at' => now(),
                 ])->save();
 
-                $this->notifier->paidUp($plan);
+                $issue = $plan->fulfilmentIssue();
+
+                if ($issue === null) {
+                    $this->notifier->paidUp($plan);
+                } else {
+                    $this->notifier->paidUpButShort($plan, $issue);
+                    $this->notifier->stockShort($plan, $issue);
+                }
 
                 return;
             }
@@ -225,8 +247,96 @@ class ContributionService
         });
     }
 
+    /**
+     * Stops a plan that has not been ordered yet. Whatever was paid becomes a
+     * refund for staff to send and record. A plan that was never paid on needs none.
+     */
+    public function cancel(ContributionPlan $plan, ?User $by = null, ?string $reason = null): ContributionPlan
+    {
+        return DB::transaction(function () use ($plan, $by, $reason): ContributionPlan {
+            $locked = ContributionPlan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->isCancelled()) {
+                throw ContributionException::because('This plan is already cancelled.');
+            }
+
+            if (! $locked->canBeCancelled()) {
+                throw ContributionException::because('This plan has already been ordered, so it can no longer be cancelled.');
+            }
+
+            $locked->forceFill([
+                'status' => ContributionPlanStatus::Cancelled,
+                'cancelled_at' => now(),
+                'cancellation_reason' => $reason,
+            ])->save();
+
+            $locked->load('installments', 'user');
+
+            $this->activity->log(ActivityEvent::ContributionCancelled, "Savings plan {$locked->reference} cancelled", $locked, [
+                'paid_kobo' => $locked->paidKobo(),
+                'reason' => $reason,
+            ], $by ?? $locked->user);
+
+            $this->notifier->cancelled($locked);
+
+            // Staff cancelling it already know; a customer doing it is what staff need to hear about.
+            if ($locked->refundDueKobo() > 0 && ($by === null || $by->is($locked->user))) {
+                $this->notifier->refundDue($locked, 'the customer cancelled and is owed what they paid.');
+            }
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Staff record money they have sent back for a cancelled plan. With no
+     * amount, everything still owed is taken as refunded.
+     */
+    public function recordRefund(ContributionPlan $plan, User $by, ?int $amountKobo = null, ?string $note = null): ContributionPlan
+    {
+        return DB::transaction(function () use ($plan, $by, $amountKobo, $note): ContributionPlan {
+            $locked = ContributionPlan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
+            $locked->load('installments', 'user');
+
+            if (! $locked->isCancelled()) {
+                throw ContributionException::because('Only a cancelled plan can be refunded. Cancel it first.');
+            }
+
+            $due = $locked->refundDueKobo();
+
+            if ($due === 0) {
+                throw ContributionException::because('Nothing is left to refund on this plan.');
+            }
+
+            $amount = $amountKobo ?? $due;
+
+            if ($amount < 1 || $amount > $due) {
+                throw ContributionException::because('The refund must be more than ₦0 and no more than the '.Money::format($due).' still owed.');
+            }
+
+            $locked->forceFill([
+                'refunded_kobo' => $locked->refunded_kobo + $amount,
+                'refunded_at' => now(),
+                'refund_note' => $note ?? $locked->refund_note,
+            ])->save();
+
+            $this->activity->log(ActivityEvent::ContributionRefunded, 'Refunded '.Money::format($amount)." on plan {$locked->reference}", $locked, [
+                'amount_kobo' => $amount,
+                'refunded_kobo' => $locked->refunded_kobo,
+            ], $by);
+
+            $this->notifier->refunded($locked, $amount);
+
+            return $locked;
+        });
+    }
+
     private function assertPayable(ContributionInstallment $installment): void
     {
+        if ($installment->plan->isCancelled()) {
+            throw ContributionException::because('This plan has been cancelled.');
+        }
+
         if ($installment->isPaid()) {
             throw ContributionException::because('This installment is already paid.');
         }

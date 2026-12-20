@@ -13,12 +13,16 @@ enum ContributionPlanStatus: string
     /** An order has been placed for the pack, so it is on its way. */
     case Ordered = 'ordered';
 
+    /** Stopped before delivery. Whatever was paid is refunded by staff. */
+    case Cancelled = 'cancelled';
+
     public function label(): string
     {
         return match ($this) {
             self::Active => 'Paying',
             self::PaidUp => 'Paid up',
             self::Ordered => 'Ordered',
+            self::Cancelled => 'Cancelled',
         };
     }
 }

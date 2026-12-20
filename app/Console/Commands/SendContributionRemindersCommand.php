@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\ContributionPlanStatus;
 use App\Models\ContributionInstallment;
+use App\Models\ContributionPlan;
 use App\Services\Notifications\ContributionNotifier;
 use Illuminate\Console\Command;
 
@@ -11,7 +12,7 @@ class SendContributionRemindersCommand extends Command
 {
     protected $signature = 'contributions:remind {--days=3 : How many days ahead counts as "due soon"}';
 
-    protected $description = 'Remind customers of savings-plan installments that are due soon or overdue, once each';
+    protected $description = 'Remind customers of savings-plan installments that are due soon or overdue, once each, and warn staff when a pack is short';
 
     public function handle(ContributionNotifier $notifier): int
     {
@@ -43,8 +44,37 @@ class SendContributionRemindersCommand extends Command
                 $overdue++;
             });
 
-        $this->info("Reminded about {$soon} due soon and {$overdue} overdue installment(s).");
+        $short = $this->warnAboutShortPacks($notifier);
+
+        $this->info("Reminded about {$soon} due soon and {$overdue} overdue installment(s); warned staff about {$short} short pack(s).");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Stock is not held for a plan, so tell staff, once per plan, when a pack
+     * is short while the customer is on their last two installments.
+     */
+    private function warnAboutShortPacks(ContributionNotifier $notifier): int
+    {
+        $warned = 0;
+
+        ContributionPlan::query()
+            ->where('status', ContributionPlanStatus::Active->value)
+            ->whereNull('stock_alerted_at')
+            ->with(['installments', 'product'])
+            ->each(function (ContributionPlan $plan) use ($notifier, &$warned): void {
+                $issue = $plan->fulfilmentIssue();
+
+                if ($issue === null || $plan->installments->whereNull('paid_at')->count() > 2) {
+                    return;
+                }
+
+                $notifier->stockShort($plan, $issue);
+                $plan->forceFill(['stock_alerted_at' => now()])->save();
+                $warned++;
+            });
+
+        return $warned;
     }
 }
