@@ -23,6 +23,14 @@ return new class extends Migration
             $table->unsignedInteger('total_kobo');
             $table->string('status')->default('active');
             $table->timestamp('completed_at')->nullable();
+            $table->timestamp('cancelled_at')->nullable();
+            $table->string('cancellation_reason', 500)->nullable();
+            // Money handed back to the customer so far; what is still owed is paid minus this.
+            $table->unsignedInteger('refunded_kobo')->default(0);
+            $table->timestamp('refunded_at')->nullable();
+            $table->string('refund_note', 500)->nullable();
+            // Set once staff have been warned the pack may not be there when the plan is paid up.
+            $table->timestamp('stock_alerted_at')->nullable();
             $table->foreignId('order_id')->nullable()->constrained()->nullOnDelete();
             $table->timestamps();
 
