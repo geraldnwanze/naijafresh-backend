@@ -19,6 +19,11 @@ class ContributionPlan extends Model
     /** @use HasFactory<ContributionPlanFactory> */
     use Auditable, HasFactory;
 
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'refunded_kobo' => 0,
+    ];
+
     /** @var list<string> */
     protected $fillable = [
         'reference',
@@ -32,6 +37,12 @@ class ContributionPlan extends Model
         'total_kobo',
         'status',
         'completed_at',
+        'cancelled_at',
+        'cancellation_reason',
+        'refunded_kobo',
+        'refunded_at',
+        'refund_note',
+        'stock_alerted_at',
         'order_id',
     ];
 
@@ -47,6 +58,10 @@ class ContributionPlan extends Model
             'delivery_fee_kobo' => 'integer',
             'total_kobo' => 'integer',
             'completed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+            'refunded_kobo' => 'integer',
+            'refunded_at' => 'datetime',
+            'stock_alerted_at' => 'datetime',
         ];
     }
 
@@ -100,6 +115,44 @@ class ContributionPlan extends Model
     public function isFullyPaid(): bool
     {
         return $this->installments->isNotEmpty() && $this->installments->whereNull('paid_at')->isEmpty();
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === ContributionPlanStatus::Cancelled;
+    }
+
+    /**
+     * A plan can be stopped until its pack has been ordered.
+     */
+    public function canBeCancelled(): bool
+    {
+        return in_array($this->status, [ContributionPlanStatus::Active, ContributionPlanStatus::PaidUp], true);
+    }
+
+    /**
+     * What staff still owe the customer back. Counts every installment that
+     * settled, including one that came in after the plan was cancelled.
+     */
+    public function refundDueKobo(): int
+    {
+        return $this->isCancelled() ? max($this->paidKobo() - $this->refunded_kobo, 0) : 0;
+    }
+
+    /**
+     * Why the pack could not be handed over right now, or null when it can.
+     * Stock is not held for a plan, so this is the early warning.
+     */
+    public function fulfilmentIssue(): ?string
+    {
+        $product = $this->product;
+
+        return match (true) {
+            $product === null => 'The pack is no longer in the catalogue.',
+            ! $product->is_available => 'The pack is currently unavailable.',
+            ! $product->isPurchasable() => 'The pack is out of stock.',
+            default => null,
+        };
     }
 
     /**

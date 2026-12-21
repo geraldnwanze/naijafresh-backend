@@ -87,6 +87,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('contribution-plans', [ContributionPlanController::class, 'store'])->name('contribution-plans.store');
         Route::get('contribution-plans/{plan}', [ContributionPlanController::class, 'show'])->name('contribution-plans.show');
         Route::post('contribution-plans/{plan}/installments/{number}/pay', [ContributionPlanController::class, 'pay'])->whereNumber('number')->name('contribution-plans.pay');
+        Route::post('contribution-plans/{plan}/cancel', [ContributionPlanController::class, 'cancel'])->name('contribution-plans.cancel');
         Route::post('contribution-plans/{plan}/order', [ContributionPlanController::class, 'order'])->name('contribution-plans.order');
 
         Route::post('payments/initialize', [PaymentController::class, 'initialize'])->name('payments.initialize');
@@ -109,6 +110,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('contribution-plans', [AdminContributionPlanController::class, 'index'])->name('contribution-plans.index');
         Route::get('contribution-plans/{plan}', [AdminContributionPlanController::class, 'show'])->name('contribution-plans.show');
         Route::post('contribution-plans/{plan}/installments/{number}/record-payment', [AdminContributionPlanController::class, 'recordPayment'])->whereNumber('number')->name('contribution-plans.record-payment');
+        Route::post('contribution-plans/{plan}/cancel', [AdminContributionPlanController::class, 'cancel'])->name('contribution-plans.cancel');
+        Route::post('contribution-plans/{plan}/refund', [AdminContributionPlanController::class, 'recordRefund'])->name('contribution-plans.refund');
 
         Route::apiResource('products', AdminProductController::class)
             ->parameters(['products' => 'product:id']);

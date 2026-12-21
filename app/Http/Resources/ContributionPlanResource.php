@@ -46,6 +46,17 @@ class ContributionPlanResource extends JsonResource
             'has_overdue' => $installments->contains(fn ($i): bool => $i->isOverdue()),
             'next_installment' => $next === null ? null : new ContributionInstallmentResource($next),
             'can_choose_delivery' => $this->status->value === 'paid_up',
+            'can_cancel' => $this->canBeCancelled(),
+            // Set while the pack could not be handed over today; the customer is told, staff are alerted.
+            'fulfilment_issue' => $this->canBeCancelled() ? $this->fulfilmentIssue() : null,
+            'cancelled_at' => $this->cancelled_at?->toIso8601String(),
+            'cancellation_reason' => $this->cancellation_reason,
+            'refunded_kobo' => $this->refunded_kobo,
+            'refunded' => Money::format($this->refunded_kobo),
+            'refund_due_kobo' => $this->refundDueKobo(),
+            'refund_due' => Money::format($this->refundDueKobo()),
+            'refunded_at' => $this->refunded_at?->toIso8601String(),
+            'refund_note' => $this->when($request->user()?->isAdmin() ?? false, $this->refund_note),
             'order_reference' => $this->whenLoaded('order', fn () => $this->order?->reference),
             'installments' => ContributionInstallmentResource::collection($installments),
             'customer' => $this->when(

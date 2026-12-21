@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Exceptions\PaymentGatewayException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ContributionPlan\CancelContributionPlanRequest;
 use App\Http\Requests\ContributionPlan\ChooseDeliveryRequest;
 use App\Http\Requests\ContributionPlan\JoinContributionPlanRequest;
 use App\Http\Resources\ContributionPlanResource;
@@ -19,7 +20,7 @@ class ContributionPlanController extends Controller
     public function index(Request $request)
     {
         $plans = $request->user()->contributionPlans()
-            ->with(['installments', 'order:id,reference'])
+            ->with(['installments', 'order:id,reference', 'product'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
@@ -31,7 +32,7 @@ class ContributionPlanController extends Controller
     {
         $this->authorize('view', $plan);
 
-        return new ContributionPlanResource($plan->load(['installments', 'order:id,reference', 'product:id,slug']));
+        return new ContributionPlanResource($plan->load(['installments', 'order:id,reference', 'product']));
     }
 
     public function store(JoinContributionPlanRequest $request, ContributionService $contributions)
@@ -41,7 +42,7 @@ class ContributionPlanController extends Controller
 
         $plan = $contributions->join($request->user(), $product, $data['months']);
 
-        return (new ContributionPlanResource($plan->load(['installments', 'order:id,reference'])))
+        return (new ContributionPlanResource($plan->load(['installments', 'order:id,reference', 'product'])))
             ->response()
             ->setStatusCode(201);
     }
@@ -73,6 +74,18 @@ class ContributionPlanController extends Controller
                 'reference' => $result['payment']->reference,
             ],
         ]);
+    }
+
+    /**
+     * Stop a plan that has not been ordered. Whatever was paid is refunded by staff.
+     */
+    public function cancel(CancelContributionPlanRequest $request, ContributionPlan $plan, ContributionService $contributions)
+    {
+        $this->authorize('manage', $plan);
+
+        $plan = $contributions->cancel($plan, $request->user(), $request->validated('reason'));
+
+        return new ContributionPlanResource($plan->load(['installments', 'order:id,reference', 'product']));
     }
 
     /**

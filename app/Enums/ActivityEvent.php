@@ -15,6 +15,8 @@ enum ActivityEvent: string
     case ContributionJoined = 'contribution_joined';
     case InstallmentPaid = 'installment_paid';
     case ContributionOrdered = 'contribution_ordered';
+    case ContributionCancelled = 'contribution_cancelled';
+    case ContributionRefunded = 'contribution_refunded';
 
     public function label(): string
     {
@@ -30,6 +32,8 @@ enum ActivityEvent: string
             self::ContributionJoined => 'Savings plan started',
             self::InstallmentPaid => 'Installment paid',
             self::ContributionOrdered => 'Savings plan ordered',
+            self::ContributionCancelled => 'Savings plan cancelled',
+            self::ContributionRefunded => 'Savings plan refunded',
         };
     }
 
