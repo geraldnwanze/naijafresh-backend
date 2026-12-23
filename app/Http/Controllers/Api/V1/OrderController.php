@@ -69,7 +69,7 @@ class OrderController extends Controller
         $this->authorize('view', $order);
 
         return new OrderResource(
-            $order->load(['items.product:id,slug', 'delivery', 'payment', 'deliveryWindow'])
+            $order->load(['items.product:id,slug', 'delivery', 'payment', 'deliveryWindow', 'issues.items'])
         );
     }
 }

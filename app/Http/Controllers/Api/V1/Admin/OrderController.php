@@ -38,7 +38,7 @@ class OrderController extends Controller
     public function show(Order $order)
     {
         return new OrderResource(
-            $order->load(['items.product:id,slug', 'payment', 'delivery', 'deliveryWindow', 'user:id,name,email,phone'])
+            $order->load(['items.product:id,slug', 'payment', 'delivery', 'deliveryWindow', 'user:id,name,email,phone', 'issues.items'])
         );
     }
 

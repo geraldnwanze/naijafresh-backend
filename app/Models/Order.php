@@ -90,6 +90,14 @@ class Order extends Model
     }
 
     /**
+     * @return HasMany<OrderIssue, $this>
+     */
+    public function issues(): HasMany
+    {
+        return $this->hasMany(OrderIssue::class);
+    }
+
+    /**
      * @return HasOne<Payment, $this>
      */
     public function payment(): HasOne

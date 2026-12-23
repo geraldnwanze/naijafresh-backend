@@ -12,6 +12,11 @@ class OrderPolicy
         return $user->isAdmin() || $order->user_id === $user->id;
     }
 
+    public function report(User $user, Order $order): bool
+    {
+        return $order->user_id === $user->id;
+    }
+
     public function pay(User $user, Order $order): bool
     {
         return $order->user_id === $user->id;
