@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\OrderIssueController as AdminOrderIssueController;
 use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController;
+use App\Http\Controllers\Api\V1\Admin\StoreCreditController as AdminStoreCreditController;
 use App\Http\Controllers\Api\V1\Admin\System\ActivityLogController;
 use App\Http\Controllers\Api\V1\Admin\System\ApplicationLogController;
 use App\Http\Controllers\Api\V1\Admin\System\AuditLogController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PaystackWebhookController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\StoreConfigController;
+use App\Http\Controllers\Api\V1\StoreCreditController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
@@ -74,6 +76,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('auth/user', [AuthController::class, 'user'])->name('auth.user');
         Route::put('account/profile', [AccountController::class, 'update'])->name('account.update');
 
+        Route::get('account/store-credit', [StoreCreditController::class, 'show'])->name('account.store-credit');
+
         Route::apiResource('addresses', AddressController::class);
 
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -91,6 +95,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('contribution-plans/{plan}', [ContributionPlanController::class, 'show'])->name('contribution-plans.show');
         Route::post('contribution-plans/{plan}/installments/{number}/pay', [ContributionPlanController::class, 'pay'])->whereNumber('number')->name('contribution-plans.pay');
         Route::post('contribution-plans/{plan}/cancel', [ContributionPlanController::class, 'cancel'])->name('contribution-plans.cancel');
+        Route::post('contribution-plans/{plan}/refund-as-credit', [ContributionPlanController::class, 'refundAsCredit'])->name('contribution-plans.refund-as-credit');
         Route::post('contribution-plans/{plan}/order', [ContributionPlanController::class, 'order'])->name('contribution-plans.order');
 
         Route::post('payments/initialize', [PaymentController::class, 'initialize'])->name('payments.initialize');
@@ -109,6 +114,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('orders', [AdminOrderController::class, 'index'])->name('orders.index');
         Route::get('orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
         Route::put('orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.status');
+
+        Route::get('store-credit', [AdminStoreCreditController::class, 'index'])->name('store-credit.index');
+        Route::post('store-credit', [AdminStoreCreditController::class, 'store'])->name('store-credit.store');
 
         Route::get('issues', [AdminOrderIssueController::class, 'index'])->name('issues.index');
         Route::get('issues/{issue}', [AdminOrderIssueController::class, 'show'])->name('issues.show');

@@ -83,9 +83,19 @@ class ContributionPlanController extends Controller
     {
         $this->authorize('manage', $plan);
 
-        $plan = $contributions->cancel($plan, $request->user(), $request->validated('reason'));
+        $plan = $contributions->cancel($plan, $request->user(), $request->validated('reason'), $request->validated('refund_preference') === 'credit');
 
         return new ContributionPlanResource($plan->load(['installments', 'order:id,reference', 'product']));
+    }
+
+    /**
+     * Take the refund owed on a cancelled plan as store credit.
+     */
+    public function refundAsCredit(ContributionPlan $plan, ContributionService $contributions)
+    {
+        $this->authorize('manage', $plan);
+
+        return new ContributionPlanResource($contributions->refundAsCredit($plan)->load(['installments', 'order:id,reference', 'product']));
     }
 
     /**

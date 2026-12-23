@@ -17,6 +17,9 @@ return new class extends Migration
             $table->string('status')->default('open')->index();
             // Money sent back for this report; 0 unless it was resolved with a refund.
             $table->unsignedInteger('refund_kobo')->default(0);
+            // How much of that went to store credit rather than being sent as money.
+            $table->unsignedInteger('refund_credit_kobo')->default(0);
+            $table->string('refund_preference')->default('money');
             $table->string('resolution_note', 500)->nullable();
             $table->timestamp('resolved_at')->nullable();
             $table->foreignId('resolved_by')->nullable()->constrained('users')->nullOnDelete();

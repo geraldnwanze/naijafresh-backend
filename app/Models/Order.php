@@ -19,6 +19,15 @@ class Order extends Model
     /** @use HasFactory<OrderFactory> */
     use Auditable, HasFactory;
 
+    /**
+     * Mirrors the column default so a just-created model behaves.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'store_credit_kobo' => 0,
+    ];
+
     /** @var list<string> */
     protected $fillable = [
         'reference',
@@ -44,6 +53,7 @@ class Order extends Model
         'delivery_fee_kobo',
         'discount_kobo',
         'total_kobo',
+        'store_credit_kobo',
         'placed_at',
         'confirmed_at',
         'prepared_at',
@@ -64,6 +74,7 @@ class Order extends Model
             'delivery_fee_kobo' => 'integer',
             'discount_kobo' => 'integer',
             'total_kobo' => 'integer',
+            'store_credit_kobo' => 'integer',
             'delivery_date' => 'date',
             'placed_at' => 'datetime',
             'confirmed_at' => 'datetime',
@@ -71,6 +82,12 @@ class Order extends Model
             'delivered_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
+    }
+
+    /** What is left to pay once store credit is taken off. */
+    public function amountDueKobo(): int
+    {
+        return $this->total_kobo - $this->store_credit_kobo;
     }
 
     /**

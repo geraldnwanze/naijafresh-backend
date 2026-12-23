@@ -16,6 +16,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Audit\ActivityLogger;
 use App\Services\Cart\CartPricingService;
+use App\Services\Credit\StoreCreditService;
 use App\Services\Notifications\OrderNotifier;
 use App\Services\Notifications\StockNotifier;
 use App\Support\Analytics;
@@ -34,6 +35,7 @@ class OrderService
         private readonly OrderNotifier $notifier,
         private readonly StockNotifier $stockNotifier,
         private readonly ActivityLogger $activity,
+        private readonly StoreCreditService $credit,
     ) {}
 
     /**
@@ -43,6 +45,7 @@ class OrderService
      *     delivery_window_id: int,
      *     delivery_date?: string|null,
      *     payment_method: string,
+     *     use_store_credit?: bool|null,
      *     items: list<array{product_id: int, variant_id?: int|null, quantity: int}>
      * }  $data
      */
@@ -85,6 +88,10 @@ class OrderService
 
             $order->user()->associate($user);
             $order->save();
+
+            if ($data['use_store_credit'] ?? false) {
+                $order->update(['store_credit_kobo' => $this->credit->spendOnOrder($user, $order, $order->total_kobo)]);
+            }
 
             $this->createItems($order, $priced['lines']);
 

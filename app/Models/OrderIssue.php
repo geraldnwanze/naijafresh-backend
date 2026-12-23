@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\OrderIssueReason;
 use App\Enums\OrderIssueStatus;
+use App\Enums\RefundPreference;
 use App\Models\Concerns\Auditable;
 use Database\Factories\OrderIssueFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,6 +30,8 @@ class OrderIssue extends Model
     protected $attributes = [
         'status' => 'open',
         'refund_kobo' => 0,
+        'refund_credit_kobo' => 0,
+        'refund_preference' => 'money',
     ];
 
     /** @var list<string> */
@@ -39,6 +42,8 @@ class OrderIssue extends Model
         'description',
         'status',
         'refund_kobo',
+        'refund_credit_kobo',
+        'refund_preference',
         'resolution_note',
         'resolved_at',
         'resolved_by',
@@ -53,6 +58,8 @@ class OrderIssue extends Model
             'reason' => OrderIssueReason::class,
             'status' => OrderIssueStatus::class,
             'refund_kobo' => 'integer',
+            'refund_credit_kobo' => 'integer',
+            'refund_preference' => RefundPreference::class,
             'resolved_at' => 'datetime',
         ];
     }

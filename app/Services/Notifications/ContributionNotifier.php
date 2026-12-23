@@ -54,9 +54,9 @@ class ContributionNotifier extends Notifier
         $this->send($plan->user, new ContributionNotification(
             'contribution_cancelled',
             "Your {$plan->product_name} savings plan is cancelled",
-            $due > 0
+            $due === 0 && $plan->refunded_kobo > 0 ? Money::format($plan->refunded_kobo).' has been added to your store credit.' : ($due > 0
                 ? 'We will refund the '.Money::format($due).' you paid. We will let you know once it has been sent.'
-                : 'Nothing had been paid, so there is nothing to refund.',
+                : 'Nothing had been paid, so there is nothing to refund.'),
             $plan->reference,
         ));
     }
@@ -69,6 +69,16 @@ class ContributionNotifier extends Notifier
             'contribution_refunded',
             Money::format($amountKobo).' refunded',
             Money::format($amountKobo)." has been refunded for your {$plan->product_name} savings plan.".($left > 0 ? ' '.Money::format($left).' is still to come.' : ''),
+            $plan->reference,
+        ));
+    }
+
+    public function refundedAsCredit(ContributionPlan $plan, int $amountKobo): void
+    {
+        $this->send($plan->user, new ContributionNotification(
+            'contribution_refunded',
+            Money::format($amountKobo).' added to your store credit',
+            "The refund for your {$plan->product_name} savings plan is now store credit. Use it at checkout.",
             $plan->reference,
         ));
     }

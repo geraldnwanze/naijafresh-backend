@@ -36,6 +36,10 @@ class PaymentService
     {
         $method = $order->payment_method;
 
+        if ($order->amountDueKobo() === 0) {
+            return $this->settleWithStoreCredit($order);
+        }
+
         $provider = $method === PaymentMethod::Paystack
             ? $this->gateways->defaultDriver()
             : 'manual';
@@ -45,10 +49,29 @@ class PaymentService
             'method' => $method,
             'status' => PaymentStatus::Pending,
             'currency' => $order->currency,
-            'amount_kobo' => $order->total_kobo,
+            'amount_kobo' => $order->amountDueKobo(),
             'reference' => Reference::payment(),
             'meta' => [],
         ]);
+    }
+
+    /** Store credit covered the whole order: nothing is left to collect. */
+    private function settleWithStoreCredit(Order $order): Payment
+    {
+        $payment = $order->payment()->create([
+            'provider' => 'store_credit',
+            'method' => $order->payment_method,
+            'status' => PaymentStatus::Paid,
+            'currency' => $order->currency,
+            'amount_kobo' => 0,
+            'reference' => Reference::payment(),
+            'paid_at' => now(),
+            'meta' => [],
+        ]);
+
+        $this->orderStatus->transition($order, OrderStatus::Confirmed, ['notify' => false]);
+
+        return $payment;
     }
 
     /**
@@ -59,7 +82,7 @@ class PaymentService
      */
     public function initialize(Payment $payment): ?array
     {
-        if ($payment->method !== PaymentMethod::Paystack) {
+        if ($payment->method !== PaymentMethod::Paystack || $payment->isPaid()) {
             return null;
         }
 
@@ -82,7 +105,7 @@ class PaymentService
      */
     public function verify(Payment $payment, array $context = []): array
     {
-        if ($payment->method !== PaymentMethod::Paystack) {
+        if ($payment->method !== PaymentMethod::Paystack || $payment->provider === 'store_credit') {
             return [
                 'status' => $payment->status,
                 'provider_reference' => $payment->provider_reference,

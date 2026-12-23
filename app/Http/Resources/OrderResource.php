@@ -64,6 +64,10 @@ class OrderResource extends JsonResource
             'discount' => Money::format($this->discount_kobo, $this->currency),
             'total_kobo' => $this->total_kobo,
             'total' => Money::format($this->total_kobo, $this->currency),
+            'store_credit_kobo' => $this->store_credit_kobo,
+            'store_credit' => Money::format($this->store_credit_kobo, $this->currency),
+            'amount_due_kobo' => $this->amountDueKobo(),
+            'amount_due' => Money::format($this->amountDueKobo(), $this->currency),
 
             'items' => OrderItemResource::collection($this->whenLoaded('items')),
             'has_frozen_items' => $this->whenLoaded(

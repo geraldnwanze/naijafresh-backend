@@ -6,6 +6,7 @@ use App\Enums\ActivityEvent;
 use App\Enums\ContributionPlanStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\StoreCreditType;
 use App\Exceptions\ContributionException;
 use App\Models\ContributionInstallment;
 use App\Models\ContributionPlan;
@@ -15,6 +16,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Audit\ActivityLogger;
 use App\Services\Cart\DeliveryFeeCalculator;
+use App\Services\Credit\StoreCreditService;
 use App\Services\Notifications\ContributionNotifier;
 use App\Services\Orders\OrderService;
 use App\Services\Payments\PaymentGatewayManager;
@@ -44,6 +46,7 @@ class ContributionService
         private readonly OrderService $orders,
         private readonly ContributionNotifier $notifier,
         private readonly ActivityLogger $activity,
+        private readonly StoreCreditService $credit,
     ) {}
 
     /**
@@ -251,9 +254,9 @@ class ContributionService
      * Stops a plan that has not been ordered yet. Whatever was paid becomes a
      * refund for staff to send and record. A plan that was never paid on needs none.
      */
-    public function cancel(ContributionPlan $plan, ?User $by = null, ?string $reason = null): ContributionPlan
+    public function cancel(ContributionPlan $plan, ?User $by = null, ?string $reason = null, bool $asCredit = false): ContributionPlan
     {
-        return DB::transaction(function () use ($plan, $by, $reason): ContributionPlan {
+        return DB::transaction(function () use ($plan, $by, $reason, $asCredit): ContributionPlan {
             $locked = ContributionPlan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->isCancelled()) {
@@ -276,6 +279,10 @@ class ContributionService
                 'paid_kobo' => $locked->paidKobo(),
                 'reason' => $reason,
             ], $by ?? $locked->user);
+
+            if ($asCredit && $locked->refundDueKobo() > 0) {
+                $this->addRefundToCredit($locked);
+            }
 
             $this->notifier->cancelled($locked);
 
@@ -329,6 +336,46 @@ class ContributionService
 
             return $locked;
         });
+    }
+
+    /**
+     * The customer takes what they are owed as store credit. It happens at once,
+     * with no money for staff to send.
+     */
+    public function refundAsCredit(ContributionPlan $plan): ContributionPlan
+    {
+        return DB::transaction(function () use ($plan): ContributionPlan {
+            $locked = ContributionPlan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
+            $locked->load('installments', 'user');
+
+            if (! $locked->isCancelled() || $locked->refundDueKobo() === 0) {
+                throw ContributionException::because('There is nothing to refund on this plan.');
+            }
+
+            $amount = $locked->refundDueKobo();
+            $this->addRefundToCredit($locked);
+            $this->notifier->refundedAsCredit($locked, $amount);
+
+            return $locked;
+        });
+    }
+
+    private function addRefundToCredit(ContributionPlan $plan): void
+    {
+        $amount = $plan->refundDueKobo();
+
+        $this->credit->add($plan->user, $amount, StoreCreditType::Refund, "Refund for cancelled savings plan {$plan->reference}");
+
+        $plan->forceFill([
+            'refunded_kobo' => $plan->refunded_kobo + $amount,
+            'refunded_at' => now(),
+            'refund_note' => 'Added to store credit.',
+        ])->save();
+
+        $this->activity->log(ActivityEvent::ContributionRefunded, 'Refunded '.Money::format($amount)." on plan {$plan->reference} as store credit", $plan, [
+            'amount_kobo' => $amount,
+            'refunded_kobo' => $plan->refunded_kobo,
+        ], $plan->user);
     }
 
     private function assertPayable(ContributionInstallment $installment): void
