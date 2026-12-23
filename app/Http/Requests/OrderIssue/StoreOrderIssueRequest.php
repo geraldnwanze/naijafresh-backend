@@ -3,6 +3,7 @@
 namespace App\Http\Requests\OrderIssue;
 
 use App\Enums\OrderIssueReason;
+use App\Enums\RefundPreference;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,6 +28,7 @@ class StoreOrderIssueRequest extends FormRequest
         return [
             'reason' => ['required', Rule::enum(OrderIssueReason::class)],
             'description' => ['required', 'string', 'min:10', 'max:1000'],
+            'refund_preference' => ['nullable', Rule::enum(RefundPreference::class)],
             'item_ids' => ['required', 'array', 'min:1'],
             'item_ids.*' => ['integer', 'distinct'],
             'photos' => [Rule::requiredIf($needsPhoto), 'array', 'max:3'],

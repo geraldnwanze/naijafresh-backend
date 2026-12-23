@@ -8,12 +8,15 @@ use App\Enums\OrderIssueReason;
 use App\Enums\OrderIssueStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\RefundPreference;
+use App\Enums\StoreCreditType;
 use App\Exceptions\OrderIssueException;
 use App\Models\Expense;
 use App\Models\Order;
 use App\Models\OrderIssue;
 use App\Models\User;
 use App\Services\Audit\ActivityLogger;
+use App\Services\Credit\StoreCreditService;
 use App\Services\Notifications\OrderIssueNotifier;
 use App\Support\Money;
 use Carbon\CarbonInterface;
@@ -28,6 +31,7 @@ class OrderIssueService
     public function __construct(
         private readonly OrderIssueNotifier $notifier,
         private readonly ActivityLogger $activity,
+        private readonly StoreCreditService $credit,
     ) {}
 
     /** The moment reporting closes, or null when the order hasn't been delivered. */
@@ -60,7 +64,7 @@ class OrderIssueService
     }
 
     /**
-     * @param  array{reason: string, description: string, item_ids: list<int>, photos?: list<string>}  $data  photos are validated data URLs
+     * @param  array{reason: string, description: string, item_ids: list<int>, photos?: list<string>, refund_preference?: string|null}  $data  photos are validated data URLs
      */
     public function report(Order $order, User $customer, array $data): OrderIssue
     {
@@ -85,6 +89,7 @@ class OrderIssueService
                 'user_id' => $customer->id,
                 'reason' => OrderIssueReason::from($data['reason']),
                 'description' => $data['description'],
+                'refund_preference' => $data['refund_preference'] ?? RefundPreference::Money->value,
             ]);
 
             $issue->items()->attach($data['item_ids']);
@@ -119,8 +124,27 @@ class OrderIssueService
     }
 
     /**
-     * Records what staff did. Refunds are sent by hand first; this notes the
-     * amount and books it as an expense so profit stays right.
+     * How a refund of this size is paid back. Money only goes out up to what the
+     * customer paid as money, so store credit can never be cashed out.
+     *
+     * @return array{money_kobo: int, credit_kobo: int}
+     */
+    public function splitRefund(OrderIssue $issue, int $refundKobo): array
+    {
+        if ($issue->refund_preference === RefundPreference::Credit) {
+            return ['money_kobo' => 0, 'credit_kobo' => $refundKobo];
+        }
+
+        $moneyRefunded = (int) OrderIssue::query()->where('order_id', $issue->order_id)
+            ->selectRaw('COALESCE(SUM(refund_kobo - refund_credit_kobo), 0) AS total')->value('total');
+        $money = min($refundKobo, max(0, $issue->order->amountDueKobo() - $moneyRefunded));
+
+        return ['money_kobo' => $money, 'credit_kobo' => $refundKobo - $money];
+    }
+
+    /**
+     * Records what staff did. Money is sent by hand first; store credit is added
+     * here. Either way the refund is booked as an expense so profit stays right.
      */
     public function resolve(OrderIssue $issue, User $staff, OrderIssueStatus $outcome, ?int $amountKobo, ?string $note): OrderIssue
     {
@@ -134,6 +158,7 @@ class OrderIssueService
             }
 
             $refund = 0;
+            $creditPart = 0;
 
             if ($outcome === OrderIssueStatus::Refunded) {
                 if ($issue->order->payment?->status !== PaymentStatus::Paid) {
@@ -147,6 +172,12 @@ class OrderIssueService
                     throw OrderIssueException::because('The refund must be more than zero and at most '.Money::format($max).'.');
                 }
 
+                $creditPart = $this->splitRefund($issue, $refund)['credit_kobo'];
+
+                if ($creditPart > 0) {
+                    $this->credit->add($issue->order->user, $creditPart, StoreCreditType::Refund, "Refund for order {$issue->order->reference}", $issue->order, $staff);
+                }
+
                 Expense::create([
                     'category' => ExpenseCategory::Refunds,
                     'description' => "Refund for order {$issue->order->reference}",
@@ -158,6 +189,7 @@ class OrderIssueService
             $issue->update([
                 'status' => $outcome,
                 'refund_kobo' => $refund,
+                'refund_credit_kobo' => $creditPart,
                 'resolution_note' => $note,
                 'resolved_at' => now(),
                 'resolved_by' => $staff->id,

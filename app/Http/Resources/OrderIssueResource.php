@@ -36,6 +36,9 @@ class OrderIssueResource extends JsonResource
             ])->values()),
             'refund_kobo' => $this->refund_kobo,
             'refund' => Money::format($this->refund_kobo),
+            'refund_credit_kobo' => $this->refund_credit_kobo,
+            'refund_credit' => Money::format($this->refund_credit_kobo),
+            'refund_preference' => $this->refund_preference->value,
             'resolution_note' => $this->resolution_note,
             'created_at' => $this->created_at?->toIso8601String(),
             'resolved_at' => $this->resolved_at?->toIso8601String(),
@@ -51,6 +54,15 @@ class OrderIssueResource extends JsonResource
             ]),
             // Only on the single-report view: photos are large.
             'photos' => $this->when($isAdmin && $this->relationLoaded('photos'), fn () => $this->photos->map->dataUrl()->values()),
+            // What a full refund would look like: money to send, and credit added automatically.
+            'full_refund_split' => $this->when(
+                $isAdmin && $this->relationLoaded('photos'),
+                function (): array {
+                    $service = app(OrderIssueService::class);
+
+                    return $service->splitRefund($this->resource, $service->maxRefundKobo($this->resource));
+                },
+            ),
             'max_refund_kobo' => $this->when(
                 $isAdmin && $this->relationLoaded('photos'),
                 fn () => app(OrderIssueService::class)->maxRefundKobo($this->resource),

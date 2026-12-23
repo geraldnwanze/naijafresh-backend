@@ -42,6 +42,8 @@ class PlaceOrderRequest extends FormRequest
             'delivery_date' => ['nullable', 'date', 'after_or_equal:today'],
 
             'payment_method' => ['required', Rule::enum(PaymentMethod::class)],
+            // Take as much as possible off the total from the customer's store credit.
+            'use_store_credit' => ['nullable', 'boolean'],
         ]);
     }
 

@@ -40,7 +40,7 @@ class OrderIssueNotifier extends Notifier
         [$title, $body] = match (true) {
             $issue->refund_kobo > 0 => [
                 Money::format($issue->refund_kobo).' refunded',
-                Money::format($issue->refund_kobo)." has been refunded for the problem on order {$reference}.",
+                Money::format($issue->refund_kobo)." has been refunded for the problem on order {$reference}.".($issue->refund_credit_kobo > 0 ? ' '.Money::format($issue->refund_credit_kobo).' of it is now store credit.' : ''),
             ],
             $issue->status->value === 'replaced' => [
                 'Your replacement is arranged',

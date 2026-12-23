@@ -10,6 +10,7 @@ use App\Enums\PaymentStatus;
 use App\Exceptions\InvalidOrderTransitionException;
 use App\Models\Order;
 use App\Services\Audit\ActivityLogger;
+use App\Services\Credit\StoreCreditService;
 use App\Services\Notifications\OrderNotifier;
 use App\Support\Analytics;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ class OrderStatusService
         private readonly Analytics $analytics,
         private readonly OrderNotifier $notifier,
         private readonly ActivityLogger $activity,
+        private readonly StoreCreditService $credit,
     ) {}
 
     /**
@@ -49,6 +51,10 @@ class OrderStatusService
 
             $this->syncDelivery($order, $target, $context);
             $this->settleCashOnDelivery($order, $target);
+
+            if ($target === OrderStatus::Cancelled) {
+                $this->credit->returnForOrder($order);
+            }
 
             $this->analytics->track('order_status_changed', [
                 'order_reference' => $order->reference,

@@ -5,6 +5,7 @@ use App\Exceptions\ContributionException;
 use App\Exceptions\InvalidOrderTransitionException;
 use App\Exceptions\OrderIssueException;
 use App\Exceptions\PaymentGatewayException;
+use App\Exceptions\StoreCreditException;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsSuperAdmin;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -58,6 +59,13 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json([
                 'message' => $e->getMessage(),
                 'errors' => ['issue' => [$e->getMessage()]],
+            ], 422);
+        });
+
+        $exceptions->render(function (StoreCreditException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'errors' => ['amount_kobo' => [$e->getMessage()]],
             ], 422);
         });
 

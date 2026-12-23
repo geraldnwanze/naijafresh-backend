@@ -37,6 +37,8 @@ return new class extends Migration
             $table->unsignedInteger('delivery_fee_kobo')->default(0);
             $table->unsignedInteger('discount_kobo')->default(0);
             $table->unsignedInteger('total_kobo');
+            // The part of the total paid with store credit; the rest is paid by payment_method.
+            $table->unsignedInteger('store_credit_kobo')->default(0);
 
             $table->timestamp('placed_at')->nullable();
             $table->timestamp('confirmed_at')->nullable();

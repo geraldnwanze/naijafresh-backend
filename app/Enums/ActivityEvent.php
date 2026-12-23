@@ -19,6 +19,7 @@ enum ActivityEvent: string
     case ContributionRefunded = 'contribution_refunded';
     case OrderIssueReported = 'order_issue_reported';
     case OrderIssueResolved = 'order_issue_resolved';
+    case StoreCreditAdjusted = 'store_credit_adjusted';
 
     public function label(): string
     {
@@ -38,6 +39,7 @@ enum ActivityEvent: string
             self::ContributionRefunded => 'Savings plan refunded',
             self::OrderIssueReported => 'Problem reported',
             self::OrderIssueResolved => 'Problem settled',
+            self::StoreCreditAdjusted => 'Store credit changed',
         };
     }
 
