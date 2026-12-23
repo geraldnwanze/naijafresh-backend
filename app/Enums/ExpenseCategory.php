@@ -12,6 +12,7 @@ enum ExpenseCategory: string
     case Utilities = 'utilities';
     case PaymentFees = 'payment_fees';
     case Wastage = 'wastage';
+    case Refunds = 'refunds';
     case Other = 'other';
 
     public function label(): string
@@ -25,6 +26,7 @@ enum ExpenseCategory: string
             self::Utilities => 'Utilities',
             self::PaymentFees => 'Payment fees',
             self::Wastage => 'Spoilage & wastage',
+            self::Refunds => 'Customer refunds',
             self::Other => 'Other',
         };
     }

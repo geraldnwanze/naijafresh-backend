@@ -93,6 +93,14 @@ return [
     ],
 
     /*
+    | Returns: how long after delivery a customer can report bad, damaged,
+    | missing or wrong items. The storefront's policy page states the same.
+    */
+    'issues' => [
+        'window_hours' => 24,
+    ],
+
+    /*
     |--------------------------------------------------------------------------
     | Inventory
     |--------------------------------------------------------------------------

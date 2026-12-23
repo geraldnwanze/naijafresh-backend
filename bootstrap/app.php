@@ -3,6 +3,7 @@
 use App\Exceptions\CartException;
 use App\Exceptions\ContributionException;
 use App\Exceptions\InvalidOrderTransitionException;
+use App\Exceptions\OrderIssueException;
 use App\Exceptions\PaymentGatewayException;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsSuperAdmin;
@@ -50,6 +51,13 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json([
                 'message' => $e->getMessage(),
                 'errors' => ['plan' => [$e->getMessage()]],
+            ], 422);
+        });
+
+        $exceptions->render(function (OrderIssueException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'errors' => ['issue' => [$e->getMessage()]],
             ], 422);
         });
 

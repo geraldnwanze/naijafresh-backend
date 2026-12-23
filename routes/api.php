@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\ExpenseController;
 use App\Http\Controllers\Api\V1\Admin\InventoryController;
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Api\V1\Admin\OrderIssueController as AdminOrderIssueController;
 use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController;
 use App\Http\Controllers\Api\V1\Admin\System\ActivityLogController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Api\V1\ContributionPlanController;
 use App\Http\Controllers\Api\V1\DeliveryWindowController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\OrderIssueController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PaystackWebhookController;
 use App\Http\Controllers\Api\V1\ProductController;
@@ -82,6 +84,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
         Route::post('orders', [OrderController::class, 'store'])->name('orders.store');
         Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+        Route::post('orders/{order}/issues', [OrderIssueController::class, 'store'])->middleware('throttle:10,1')->name('orders.issues.store');
 
         Route::get('contribution-plans', [ContributionPlanController::class, 'index'])->name('contribution-plans.index');
         Route::post('contribution-plans', [ContributionPlanController::class, 'store'])->name('contribution-plans.store');
@@ -106,6 +109,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('orders', [AdminOrderController::class, 'index'])->name('orders.index');
         Route::get('orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
         Route::put('orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.status');
+
+        Route::get('issues', [AdminOrderIssueController::class, 'index'])->name('issues.index');
+        Route::get('issues/{issue}', [AdminOrderIssueController::class, 'show'])->name('issues.show');
+        Route::post('issues/{issue}/resolve', [AdminOrderIssueController::class, 'resolve'])->name('issues.resolve');
 
         Route::get('contribution-plans', [AdminContributionPlanController::class, 'index'])->name('contribution-plans.index');
         Route::get('contribution-plans/{plan}', [AdminContributionPlanController::class, 'show'])->name('contribution-plans.show');

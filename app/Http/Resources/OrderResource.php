@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Enums\OrderStatus;
 use App\Enums\StorageType;
 use App\Models\Order;
+use App\Services\Orders\OrderIssueService;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -84,6 +85,17 @@ class OrderResource extends JsonResource
             'delivery' => new DeliveryResource($this->whenLoaded('delivery')),
 
             'timeline' => $this->timeline(),
+
+            // Single-order views only (when the reports are loaded).
+            'issues' => OrderIssueResource::collection($this->whenLoaded('issues')),
+            'report_issue_until' => $this->whenLoaded(
+                'issues',
+                fn () => app(OrderIssueService::class)->reportableUntil($this->resource)?->toIso8601String(),
+            ),
+            'reportable_item_ids' => $this->whenLoaded(
+                'issues',
+                fn () => app(OrderIssueService::class)->reportableItemIds($this->resource),
+            ),
 
             'placed_at' => $this->placed_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
