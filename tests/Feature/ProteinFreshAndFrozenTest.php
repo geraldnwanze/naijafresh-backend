@@ -7,21 +7,21 @@ use App\Models\Product;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\ProductSeeder;
 
-it('keeps fresh and frozen proteins together in Protein, each cuttable, and fixed frozen packs apart', function (): void {
+it('keeps fresh and frozen proteins together in Protein, each cuttable, and fixed frozen packs elsewhere', function (): void {
     $this->seed(CategorySeeder::class);
     $this->seed(ProductSeeder::class);
 
-    $protein = Product::query()->whereHas('category', fn ($q) => $q->where('slug', 'protein'))->get();
+    $protein = Product::query()->whereHas('category', fn ($q) => $q->where('slug', 'protein')->orWhereRelation('parent', 'slug', 'protein'))->get();
 
     expect($protein->where('storage_type', StorageType::Chilled))->not->toBeEmpty()
         ->and($protein->where('storage_type', StorageType::Frozen))->not->toBeEmpty()
         ->and($protein->where('sold_by', SoldBy::Weight)->every(fn (Product $p): bool => $p->canBeCut()))->toBeTrue()
         ->and($protein->firstWhere('name', 'Whole Chicken (Cut)')->isSoldByWeight())->toBeTrue();
 
-    $frozenFoods = Product::query()->whereHas('category', fn ($q) => $q->where('slug', 'frozen-foods'))->get();
+    $packs = Product::query()->whereIn('name', ['Frozen Mixed Vegetables (1kg Pack)', 'Frozen Yam Chips (1kg Pack)'])->with('category')->get();
 
-    expect($frozenFoods)->not->toBeEmpty()
-        ->and($frozenFoods->every(fn (Product $p): bool => ! $p->isSoldByWeight()))->toBeTrue();
+    expect($packs->pluck('category.slug')->sort()->values()->all())->toBe(['staples', 'vegetables'])
+        ->and(Category::query()->where('slug', 'frozen-foods')->exists())->toBeFalse();
 });
 
 it('lets the storefront filter Protein by fresh or frozen', function (): void {

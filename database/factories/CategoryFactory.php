@@ -27,4 +27,9 @@ class CategoryFactory extends Factory
             'is_active' => true,
         ];
     }
+
+    public function childOf(Category $parent): static
+    {
+        return $this->state(fn (): array => ['parent_id' => $parent->id]);
+    }
 }

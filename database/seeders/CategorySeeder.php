@@ -52,8 +52,15 @@ class CategorySeeder extends Seeder
                 'description' => 'Beef, chicken, fish and assorted meat, cut and portioned for cooking.',
             ],
             [
-                'name' => 'Frozen Foods',
-                'slug' => 'frozen-foods',
+                'name' => 'Fresh protein',
+                'slug' => 'fresh-protein',
+                'parent' => 'protein',
+                'description' => 'Beef, chicken and fish bought the same day, cleaned and cut.',
+            ],
+            [
+                'name' => 'Frozen protein',
+                'slug' => 'frozen-protein',
+                'parent' => 'protein',
                 'description' => 'Frozen chicken, turkey, fish and prawns — sold by weight and delivered in insulated cooler bags.',
             ],
             [
@@ -73,6 +80,8 @@ class CategorySeeder extends Seeder
             Category::updateOrCreate(
                 ['slug' => $category['slug']],
                 [
+                    // Parents are listed before their subcategories.
+                    'parent_id' => isset($category['parent']) ? Category::where('slug', $category['parent'])->value('id') : null,
                     'name' => $category['name'],
                     'description' => $category['description'],
                     'position' => $index,

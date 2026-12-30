@@ -45,6 +45,12 @@ class CategoryController extends Controller
 
     public function destroy(Category $category)
     {
+        if ($category->children()->exists()) {
+            return response()->json([
+                'message' => 'Move or delete its subcategories first.',
+            ], 422);
+        }
+
         if ($category->products()->exists()) {
             return response()->json([
                 'message' => 'Move or delete this category\'s products before deleting it.',
