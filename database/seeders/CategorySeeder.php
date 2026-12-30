@@ -61,7 +61,7 @@ class CategorySeeder extends Seeder
                 'name' => 'Frozen protein',
                 'slug' => 'frozen-protein',
                 'parent' => 'protein',
-                'description' => 'Frozen chicken, turkey, fish and prawns — sold by weight and delivered in insulated cooler bags.',
+                'description' => 'Frozen chicken, turkey, fish, prawns, goat meat, beef and shaki — sold by weight and delivered in insulated cooler bags.',
             ],
             [
                 'name' => 'Ready-to-Cook Meal Kits',
