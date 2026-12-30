@@ -30,8 +30,11 @@ class ProductController extends Controller
         ]);
 
         $query = Product::query()
-            ->with(['category', 'variants'])
-            ->when($filters['category'] ?? null, fn ($q, $slug) => $q->whereHas('category', fn ($c) => $c->where('slug', $slug)))
+            ->with(['category.parent', 'variants'])
+            // A parent category also shows everything in its subcategories.
+            ->when($filters['category'] ?? null, fn ($q, $slug) => $q->whereHas('category', fn ($c) => $c
+                ->where('slug', $slug)
+                ->orWhereRelation('parent', 'slug', $slug)))
             ->when($filters['type'] ?? null, fn ($q, $type) => $q->ofType($type))
             ->when($filters['storage'] ?? null, fn ($q, $storage) => $q->where('storage_type', $storage))
             ->when($filters['sold_by'] ?? null, fn ($q, $soldBy) => $q->where('sold_by', $soldBy))
@@ -67,7 +70,7 @@ class ProductController extends Controller
 
     public function show(Request $request, Product $product)
     {
-        $product->load(['category', 'variants']);
+        $product->load(['category.parent', 'variants']);
 
         app(Analytics::class)->track('product_viewed', [
             'product' => $product->slug,

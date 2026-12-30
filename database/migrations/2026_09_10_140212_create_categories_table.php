@@ -10,6 +10,8 @@ return new class extends Migration
     {
         Schema::create('categories', function (Blueprint $table): void {
             $table->id();
+            // One level only: a category with a parent is a subcategory and has no children of its own.
+            $table->foreignId('parent_id')->nullable()->constrained('categories')->restrictOnDelete();
             $table->string('name');
             $table->string('slug')->unique();
             $table->text('description')->nullable();

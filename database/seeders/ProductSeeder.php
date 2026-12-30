@@ -40,7 +40,7 @@ class ProductSeeder extends Seeder
         // row overrides it (e.g. fixed 1 kg packs).
         foreach ($this->frozenFoods() as $data) {
             $row = array_merge([
-                'category' => 'frozen-foods',
+                'category' => 'frozen-protein',
                 'unit' => 'kg',
                 'sold_by' => SoldBy::Weight,
                 'weight_step_grams' => 500,
@@ -49,10 +49,9 @@ class ProductSeeder extends Seeder
                 'stock_quantity' => 60_000,
             ], $data);
 
-            // Frozen meat and fish sit in Protein beside the fresh cuts (customers filter by
-            // Fresh or Frozen) and can be cut like them. Fixed packs stay in Frozen Foods.
+            // Frozen meat and fish can be cut like the fresh ones. The fixed packs are not
+            // protein and name their own category.
             if ($row['sold_by'] === SoldBy::Weight) {
-                $row['category'] = 'protein';
                 $row['offers_cutting'] = true;
             }
 
@@ -275,17 +274,17 @@ class ProductSeeder extends Seeder
 
             // --- Protein ---
             [
-                'category' => 'protein', 'name' => 'Fresh Beef (Cut & Washed)', 'unit' => 'kg', 'price_kobo' => 650_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled, 'weight_step_grams' => 500, 'offers_cutting' => true,
+                'category' => 'fresh-protein', 'name' => 'Fresh Beef (Cut & Washed)', 'unit' => 'kg', 'price_kobo' => 650_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled, 'weight_step_grams' => 500, 'offers_cutting' => true,
                 'is_featured' => true, 'preparation_type' => PreparationType::Portioned, 'tags' => ['beef', 'meat', 'stew'],
                 'description' => 'Fresh beef cut into medium chunks, washed and packed. Sold by the kilogram.',
             ],
             [
-                'category' => 'protein', 'name' => 'Cow Skin (Kpomo)', 'unit' => 'kg', 'price_kobo' => 500_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled, 'weight_step_grams' => 250, 'offers_cutting' => true,
+                'category' => 'fresh-protein', 'name' => 'Cow Skin (Kpomo)', 'unit' => 'kg', 'price_kobo' => 500_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled, 'weight_step_grams' => 250, 'offers_cutting' => true,
                 'preparation_type' => PreparationType::Cleaned, 'tags' => ['kpomo', 'ponmo', 'soup'],
                 'description' => 'Cleaned and cut cow skin (kpomo), ready to add to soups and stews.',
             ],
             [
-                'category' => 'protein', 'name' => 'Whole Chicken (Cut)', 'unit' => 'kg', 'price_kobo' => 580_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled,
+                'category' => 'fresh-protein', 'name' => 'Whole Chicken (Cut)', 'unit' => 'kg', 'price_kobo' => 580_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled,
                 'weight_step_grams' => 500, 'min_weight_grams' => 1000, 'offers_cutting' => true,
                 'preparation_type' => PreparationType::Portioned, 'tags' => ['chicken', 'protein', 'rice'],
                 'description' => 'A whole chicken, cleaned and cut into pieces. Sold by the kilogram.',
@@ -296,7 +295,7 @@ class ProductSeeder extends Seeder
                 'description' => 'Boneless dried stockfish pieces, softened and cleaned for soups.',
             ],
             [
-                'category' => 'protein', 'name' => 'Catfish (Cleaned & Cut)', 'unit' => 'kg', 'price_kobo' => 480_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled, 'weight_step_grams' => 500, 'offers_cutting' => true,
+                'category' => 'fresh-protein', 'name' => 'Catfish (Cleaned & Cut)', 'unit' => 'kg', 'price_kobo' => 480_000, 'sold_by' => SoldBy::Weight, 'storage_type' => StorageType::Chilled, 'weight_step_grams' => 500, 'offers_cutting' => true,
                 'preparation_type' => PreparationType::Cleaned, 'tags' => ['catfish', 'pepper soup', 'fish'],
                 'description' => 'Fresh catfish, gutted, cleaned and cut into steaks for pepper soup and stew.',
             ],
@@ -328,8 +327,8 @@ class ProductSeeder extends Seeder
             'fruits' => 0.70,
             'spices-seasonings' => 0.68,
             'staples' => 0.84,
-            'protein' => 0.80,
-            'frozen-foods' => 0.82,
+            'protein', 'fresh-protein' => 0.80,
+            'frozen-protein' => 0.82,
             'meal-kits' => 0.64,
             'food-boxes' => 0.72,
             default => 0.75,
@@ -404,14 +403,14 @@ class ProductSeeder extends Seeder
                 'description' => 'Frozen cleaned tripe (shaki) for assorted-meat soups and stew.',
             ],
             [
-                'name' => 'Frozen Mixed Vegetables (1kg Pack)', 'price_kobo' => 320_000,
+                'category' => 'vegetables', 'name' => 'Frozen Mixed Vegetables (1kg Pack)', 'price_kobo' => 320_000,
                 'sold_by' => SoldBy::Unit, 'unit' => '1kg pack', 'stock_quantity' => 40,
                 'weight_step_grams' => null, 'min_weight_grams' => null,
                 'tags' => ['vegetables', 'mixed', 'fried rice', 'frozen'],
                 'description' => 'Frozen diced carrots, green beans, sweet corn and peas in a fixed one-kilogram pack — handy for fried rice.',
             ],
             [
-                'name' => 'Frozen Yam Chips (1kg Pack)', 'price_kobo' => 280_000,
+                'category' => 'staples', 'name' => 'Frozen Yam Chips (1kg Pack)', 'price_kobo' => 280_000,
                 'sold_by' => SoldBy::Unit, 'unit' => '1kg pack', 'stock_quantity' => 40,
                 'weight_step_grams' => null, 'min_weight_grams' => null,
                 'tags' => ['yam', 'chips', 'frozen'],
