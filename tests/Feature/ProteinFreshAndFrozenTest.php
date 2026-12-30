@@ -53,3 +53,13 @@ it('brings an existing store in line: frozen weight-sold products move to Protei
         ->and($vegPack->offers_cutting)->toBeFalse()
         ->and($dishItem->refresh()->offers_cutting)->toBeFalse();
 });
+
+it('tags fresh items as fresh, and never frozen or dried ones', function (): void {
+    $this->seed(CategorySeeder::class);
+    $this->seed(ProductSeeder::class);
+
+    $tagged = Product::query()->whereJsonContains('tags', 'fresh')->pluck('name');
+
+    expect($tagged)->toContain('Fresh Tomatoes', 'Waterleaf', 'Pineapple', 'Fresh Beef (Cut & Washed)', 'Jollof Rice Kit')
+        ->not->toContain('Frozen Goat Meat', 'Frozen Mixed Vegetables (1kg Pack)', 'Dried Stockfish (Panla)', 'Parboiled Rice');
+});

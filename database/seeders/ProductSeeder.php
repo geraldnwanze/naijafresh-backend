@@ -75,6 +75,9 @@ class ProductSeeder extends Seeder
         }
     }
 
+    /** Categories whose contents are fresh, unless a row is frozen. */
+    private const FRESH_CATEGORIES = ['vegetables', 'fruits', 'fresh-foodstuff', 'fresh-protein', 'meal-kits'];
+
     /**
      * @param  Collection<string, int>  $categories
      * @param  array<string, mixed>  $data
@@ -86,6 +89,11 @@ class ProductSeeder extends Seeder
 
         // Sample cost price (what the product costs us) unless the row sets one.
         $data['cost_price_kobo'] ??= $this->sampleCost($data['category'], $data['price_kobo']);
+
+        // The storefront shows a "Fresh" badge on anything tagged "fresh".
+        if (in_array($data['category'], self::FRESH_CATEGORIES, true) && ($data['storage_type'] ?? null) !== StorageType::Frozen) {
+            $data['tags'] = [...($data['tags'] ?? []), 'fresh'];
+        }
 
         $data['category_id'] = $categories[$data['category']];
         unset($data['category']);
