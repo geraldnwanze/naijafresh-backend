@@ -58,6 +58,8 @@ class ProductController extends Controller
             'name' => $query->orderBy('name'),
             default => $query->ordered(),
         };
+        // Ties (same price or name) must fall the same way on every page, or paging repeats and skips.
+        $query->orderByDesc('id');
 
         if ($search !== null) {
             app(Analytics::class)->track('product_search', ['term' => $search]);
